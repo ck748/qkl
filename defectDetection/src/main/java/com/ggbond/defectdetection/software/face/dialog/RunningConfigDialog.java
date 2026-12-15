@@ -10,6 +10,7 @@ import jakarta.annotation.PostConstruct;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Component;
 
 import javax.swing.*;
@@ -23,6 +24,7 @@ import java.util.List;
  * Date: 2024/3/5
  */
 @Component
+@DependsOn("ConfigProperties")
 @Slf4j
 @Data
 @EqualsAndHashCode(callSuper = true)

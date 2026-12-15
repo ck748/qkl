@@ -17,6 +17,7 @@ import org.aspectj.lang.annotation.AfterThrowing;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Pointcut;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Component;
 
@@ -47,6 +48,10 @@ public class Warn {
 
     @Autowired
     SseUtil sseUtil;
+
+    //桌面客户端界面开关：false 时不弹告警对话框
+    @Value("${gui.enabled:false}")
+    private boolean guiEnabled;
 
     @Getter
     private static double defectiveRateWarningLine;
@@ -106,7 +111,9 @@ public class Warn {
 
                     new Thread(sseUtil.sendMessageToAll(String.valueOf(Result.WARN_CODE),content),"发送警告信息").start();
                     //发送警告到本地
-                    JOptionPane.showMessageDialog(mainInterface,content,"警告",JOptionPane.WARNING_MESSAGE);
+                    if (guiEnabled) {
+                        JOptionPane.showMessageDialog(mainInterface,content,"警告",JOptionPane.WARNING_MESSAGE);
+                    }
                     lastWarn1=System.currentTimeMillis();
 
                 }else if((SystemStatusUtil.getContinuousWorkingSeconds()/60)>continuousWorkingMinutesWarningLine&&(now-lastWarn2>warningInterval*1000)) {
@@ -130,7 +137,9 @@ public class Warn {
 
                     new Thread(sseUtil.sendMessageToAll(String.valueOf(Result.WARN_CODE),content),"发送警告信息").start();
 
-                    JOptionPane.showMessageDialog(mainInterface,content,"警告",JOptionPane.WARNING_MESSAGE);
+                    if (guiEnabled) {
+                        JOptionPane.showMessageDialog(mainInterface,content,"警告",JOptionPane.WARNING_MESSAGE);
+                    }
                     lastWarn2=System.currentTimeMillis();
                 }
 

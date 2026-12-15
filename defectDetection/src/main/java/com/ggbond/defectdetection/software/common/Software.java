@@ -16,6 +16,7 @@ import com.ggbond.defectdetection.util.SystemStatusUtil;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Component;
 
@@ -66,6 +67,10 @@ public class Software {
     @Autowired
     Warn warn;
 
+    //桌面客户端界面开关：false 时不显示 Swing 主窗口，只提供 Web 服务
+    @Value("${gui.enabled:false}")
+    private boolean guiEnabled;
+
     public Software(){
 
     }
@@ -100,7 +105,9 @@ public class Software {
         //获取报表数据
         Map<String,LinkedHashMap> dataMaps=dataModule.getDataMaps();
 
-        this.mainInterface.init(devices,dataMaps);
+        if (guiEnabled) {
+            this.mainInterface.init(devices,dataMaps);
+        }
 
         //开机为待机状态
         CommonResource.setStatus(SysStatus.NORMAL);

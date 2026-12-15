@@ -112,3 +112,7 @@ detection:
   image:
     dir: ./detectPicture/2
     max: 28
+
+# 桌面客户端界面开关：false=不弹出 Swing 主窗口，只提供 Web 服务（服务器部署用）
+gui:
+  enabled: false

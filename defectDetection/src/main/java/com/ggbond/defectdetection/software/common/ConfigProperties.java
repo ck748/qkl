@@ -8,7 +8,10 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 
 /**
@@ -23,6 +26,11 @@ import java.nio.file.Paths;
 public class ConfigProperties {
 
     public static ConfigProperties properties=new ConfigProperties();
+
+    static {
+        // 类加载即加载配置，避免其他 Bean 字段初始化时读到 null（bean 创建顺序不保证）
+        properties.loadFromSource();
+    }
 
     private ModelConfig modelConfig;
     private ChartsConfig chartsConfig;
@@ -176,20 +184,29 @@ public class ConfigProperties {
 
     @PostConstruct
     public void loadProperties(){
-        String content="";
-        try {
-            content = new String(Files.readAllBytes(Paths.get("src/main/resources/config.json")));
+        loadFromSource();
+    }
 
-        } catch (IOException e) {
-            e.printStackTrace();
+    /**
+     * 读取 config.json 并填充配置。
+     * 优先 classpath（jar 运行时不依赖工作目录），其次源码目录（开发期）。
+     */
+    private void loadFromSource(){
+        String content = readConfigContent();
+        if (content == null || content.isBlank()) {
+            log.error("config.json 读取失败，配置项为空");
+            return;
         }
 
-        JSONObject jsonObject=JSONObject.parseObject(content);
+        JSONObject jsonObject = JSONObject.parseObject(content);
+        if (jsonObject == null) {
+            log.error("config.json 解析失败");
+            return;
+        }
 
         //获取模型配置
         String modelConfigStr=jsonObject.getString("model");
         modelConfig=JSONObject.parseObject(modelConfigStr,ModelConfig.class);
-
 
         //获取图表配置
         String chartsConfigStr=jsonObject.getString("charts");
@@ -203,12 +220,30 @@ public class ConfigProperties {
         String runningCongfigStr=jsonObject.getString("running");
         runningConfig=JSONObject.parseObject(runningCongfigStr,RunningConfig.class);
 
-
         //赋值
         properties.modelConfig=this.modelConfig;
         properties.chartsConfig=this.chartsConfig;
         properties.warnsConfig=this.warnsConfig;
         properties.runningConfig=this.runningConfig;
+    }
+
+    private static String readConfigContent(){
+        try (InputStream in = ConfigProperties.class.getClassLoader().getResourceAsStream("config.json")) {
+            if (in != null) {
+                return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        try {
+            Path path = Paths.get("src/main/resources/config.json");
+            if (Files.exists(path)) {
+                return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return "";
     }
 
     public void saveProperties(){
