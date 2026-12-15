@@ -18,6 +18,7 @@ public class SystemMonitorVO {
     private Disk disk;
     private Memory memory;
     private Network network;
+    private Load load;
     private Boolean success;
     private SystemInfo system;
     private Long timestamp;
@@ -30,6 +31,7 @@ public class SystemMonitorVO {
         private Integer cores;
         private Integer threads;
         private Double usage;
+        private String cpuModel;
     }
 
     @Data
@@ -69,6 +71,19 @@ public class SystemMonitorVO {
     @NoArgsConstructor
     @AllArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class Load {
+        private Double load1;
+        private Double load5;
+        private Double load15;
+        private Integer runningProcesses;
+        private Integer totalProcesses;
+        private Integer totalThreads;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class SystemInfo {
         private String hostname;
         private String machine;
@@ -77,5 +92,6 @@ public class SystemMonitorVO {
         private String system;
         private Long uptime;
         private String version;
+        private Long bootTime;
     }
 }

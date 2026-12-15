@@ -44,8 +44,6 @@ public class WorkshopThreeService {
 
   public static final String BINARY = ChainResourceUtil.read("chain/private-chain/bin/ecc/WorkshopThree.bin");
 
-  public static final String SM_BINARY = ChainResourceUtil.read("chain/private-chain/bin/sm/WorkshopThree.bin");
-
   @Value("${chain.private-chain.contract.workshop-three}")
   private String address;
 

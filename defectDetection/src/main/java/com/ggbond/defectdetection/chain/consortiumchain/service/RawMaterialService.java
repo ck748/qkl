@@ -35,8 +35,6 @@ public class RawMaterialService {
 
   public static final String BINARY = ChainResourceUtil.read("chain/consortium-chain/bin/ecc/RawMaterial.bin");
 
-  public static final String SM_BINARY = ChainResourceUtil.read("chain/consortium-chain/bin/sm/RawMaterial.bin");
-
   @Value("${chain.consortium-chain.contract.raw-material}")
   private String address;
 

@@ -1,5 +1,6 @@
 package com.ggbond.defectdetection.chain.common;
 
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.fisco.bcos.sdk.BcosSDK;
 import org.fisco.bcos.sdk.client.Client;
@@ -15,20 +16,14 @@ import java.util.Map;
 /**
  * 链客户端提供者。
  *
- * <p>Client 采用懒创建：节点没启动时后端照常启动，接口返回"节点不可达"，
- * 而不是让整个 Spring 容器启动失败。</p>
+ * <p>正常启动（非懒加载）：{@code enabled=true} 时在 Spring 启动阶段主动连接节点，
+ * 连不上直接让容器启动失败报错；{@code enabled=false} 时不创建 Client，后端不依赖区块链节点。</p>
  */
 @Slf4j
 public abstract class AbstractChainClientProvider {
 
-    /**
-     * 连接失败后的重试间隔，避免每次请求都去连一次节点
-     */
-    private static final long RETRY_INTERVAL_MS = 30_000L;
-
     private volatile Client client;
     private volatile AssembleTransactionProcessor txProcessor;
-    private volatile long lastFailAt = 0L;
     private volatile String lastError;
 
     /**
@@ -50,6 +45,22 @@ public abstract class AbstractChainClientProvider {
         return setting() != null && setting().isEnabled();
     }
 
+    /**
+     * 启动阶段连接节点：开关开启时连不上直接让 Spring 启动失败
+     */
+    @PostConstruct
+    public void connectOnStartup() {
+        if (!isEnabled()) {
+            lastError = chainLabel() + "未启用（区块链节点连接开关已关闭）";
+            log.info("⏭️  [{}] 区块链节点连接开关已关闭, 跳过连接", chainName());
+            return;
+        }
+        if (getClient() == null) {
+            throw new IllegalStateException(chainLabel() + "节点连接失败(连接开关已开启, 节点 "
+                    + getPeers() + "): " + lastError);
+        }
+    }
+
     public String getPeers() {
         return setting() == null ? null : setting().getPeers();
     }
@@ -59,7 +70,7 @@ public abstract class AbstractChainClientProvider {
     }
 
     /**
-     * 获取 Client，节点不可达或未启用时返回 null
+     * 获取 Client，未启用或连接失败时返回 null
      */
     public synchronized Client getClient() {
         if (client != null) {
@@ -69,16 +80,11 @@ public abstract class AbstractChainClientProvider {
             lastError = chainLabel() + "未启用";
             return null;
         }
-        long now = System.currentTimeMillis();
-        if (lastFailAt != 0L && now - lastFailAt < RETRY_INTERVAL_MS) {
-            return null;
-        }
         try {
             Client created = buildClient();
             this.txProcessor = TransactionProcessorFactory.createAssembleTransactionProcessor(
                     created, created.getCryptoSuite().getCryptoKeyPair());
             this.client = created;
-            this.lastFailAt = 0L;
             this.lastError = null;
             log.info("✅ [{}] 连接成功, 节点={}, 群组={}, 区块高度={}, 交易地址={}",
                     chainName(), getPeers(), setting().getGroupId(),
@@ -86,7 +92,6 @@ public abstract class AbstractChainClientProvider {
                     created.getCryptoSuite().getCryptoKeyPair().getAddress());
             return created;
         } catch (Exception e) {
-            this.lastFailAt = now;
             this.lastError = e.getMessage();
             log.error("❌ [{}] 连接失败(节点 {}): {}", chainName(), getPeers(), e.getMessage());
             return null;

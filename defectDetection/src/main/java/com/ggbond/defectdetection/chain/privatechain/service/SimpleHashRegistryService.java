@@ -25,8 +25,6 @@ public class SimpleHashRegistryService {
 
   public static final String BINARY = ChainResourceUtil.read("chain/private-chain/bin/ecc/SimpleHashRegistry.bin");
 
-  public static final String SM_BINARY = ChainResourceUtil.read("chain/private-chain/bin/sm/SimpleHashRegistry.bin");
-
   @Value("${chain.private-chain.contract.simple-hash-registry}")
   private String address;
 

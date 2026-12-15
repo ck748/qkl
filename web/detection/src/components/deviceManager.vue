@@ -291,29 +291,20 @@
                 </div>
               </div>
 
-              <!-- 4. GPU / AI 推理负载 -->
+              <!-- 4. 系统负载 (Load Average) -->
               <div class="mini-telemetry-card">
                 <div class="mini-card-head">
                   <div class="mini-icon-box purple">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <rect x="4" y="4" width="16" height="16" rx="2"></rect>
-                      <rect x="9" y="9" width="6" height="6"></rect>
-                      <line x1="9" y1="1" x2="9" y2="4"></line>
-                      <line x1="15" y1="1" x2="15" y2="4"></line>
-                      <line x1="9" y1="20" x2="9" y2="23"></line>
-                      <line x1="15" y1="20" x2="15" y2="23"></line>
-                      <line x1="20" y1="9" x2="23" y2="9"></line>
-                      <line x1="20" y1="15" x2="23" y2="15"></line>
-                      <line x1="1" y1="9" x2="4" y2="9"></line>
-                      <line x1="1" y1="15" x2="4" y2="15"></line>
+                      <polyline points="1 12 5 12 7 6 10 18 13 9 15 12 23 12"></polyline>
                     </svg>
                   </div>
-                  <span class="mini-title">GPU / AI 推理负载</span>
+                  <span class="mini-title">系统负载 (1分钟)</span>
                 </div>
-                <div class="mini-card-val font-mono">{{ serverMonitor.gpuUsage }} %</div>
-                <div class="mini-card-footnote">{{ serverMonitor.gpuModel }}</div>
+                <div class="mini-card-val font-mono">{{ serverMonitor.load1 }}</div>
+                <div class="mini-card-footnote">5分钟 {{ serverMonitor.load5 }} · 15分钟 {{ serverMonitor.load15 }}</div>
                 <div class="mini-progress-wrap purple">
-                  <div class="mini-progress-bar" :style="{ width: Math.min(100, Math.max(0, serverMonitor.gpuUsage)) + '%' }"></div>
+                  <div class="mini-progress-bar" :style="{ width: Math.min(100, Math.max(0, (serverMonitor.load1 / (serverMonitor.cores || 1)) * 100)) + '%' }"></div>
                 </div>
               </div>
 
@@ -977,8 +968,9 @@ export default {
         memUsed: 5.5,
         memTotal: 251.8,
         memUsage: 21.8,
-        gpuUsage: 23,
-        gpuModel: 'FP16 TensorRT',
+        load1: 0,
+        load5: 0,
+        load15: 0,
         diskUsed: 13.2,
         diskTotal: 218.5,
         diskUsage: 6.0,
@@ -1112,14 +1104,16 @@ export default {
       if (!dev) return [];
 
       if (dev.type === 'server') {
-        const lastVal = this.chartHistory.server[this.chartHistory.server.length - 1] || 1.2;
+        const m = this.serverMonitor;
+        const cpu = Number(m.cpuUsage) || 0;
+        const loadPerCore = (Number(m.load1) || 0) / (Number(m.cores) || 1);
         return [
-          { label: 'CPU 综合负荷', value: lastVal + ' %', highlight: true, percent: lastVal * 6, tag: '稳定' },
-          { label: '物理核心/线程', value: '40 核 / 80 线程', sub: '双路 Xeon Platinum 算力' },
-          { label: '内存占用率', value: '5.5 / 251.8 GB', highlight: true, percent: 14 },
-          { label: '持久化磁盘可用', value: '13.2 / 218.5 GB', percent: 8 },
-          { label: 'AI 推理精度', value: dev.params.precision + ' TensorRT', highlight: true, sub: 'YOLOv8 缺陷检测模型' },
-          { label: '连续无故障运行', value: '128 小时 42 分', sub: '系统运行平稳' }
+          { label: 'CPU 综合负荷', value: cpu.toFixed(1) + ' %', highlight: true, percent: Math.min(100, cpu), tag: cpu < 70 ? '稳定' : '偏高' },
+          { label: '物理核心/线程', value: `${m.cores} 核 / ${m.threads} 线程`, sub: m.cpuModel },
+          { label: '内存占用率', value: `${m.memUsed} / ${m.memTotal} GB`, highlight: true, percent: Number(m.memUsage) || 0 },
+          { label: '持久化磁盘占用', value: `${m.diskUsed} / ${m.diskTotal} GB`, percent: Number(m.diskUsage) || 0 },
+          { label: '系统负载 (1/5/15分)', value: `${m.load1} / ${m.load5} / ${m.load15}`, highlight: true, sub: `约 ${loadPerCore.toFixed(2)} 倍单核当量` },
+          { label: '连续无故障运行', value: m.uptime, sub: '系统运行平稳' }
         ];
       } else if (dev.type === 'camera') {
         const cr = this.cameraRealtime;
@@ -2015,6 +2009,12 @@ export default {
           if (d.system) {
             if (d.system.hostname) this.serverMonitor.hostname = d.system.hostname;
             if (d.system.release) this.serverMonitor.version = d.system.release;
+            if (d.system.bootTime) {
+              const bt = new Date(Number(d.system.bootTime));
+              const p = n => String(n).padStart(2, '0');
+              this.serverMonitor.startTime =
+                `${bt.getFullYear()}-${p(bt.getMonth() + 1)}-${p(bt.getDate())} ${p(bt.getHours())}:${p(bt.getMinutes())}:${p(bt.getSeconds())}`;
+            }
             if (d.system.uptime !== undefined && d.system.uptime !== null) {
               const up = Number(d.system.uptime);
               const days = Math.floor(up / 86400);
@@ -2033,7 +2033,7 @@ export default {
             if (d.cpu.usage !== undefined) this.serverMonitor.cpuUsage = Number(d.cpu.usage).toFixed(1);
             if (d.cpu.cores) this.serverMonitor.cores = d.cpu.cores;
             if (d.cpu.threads) this.serverMonitor.threads = d.cpu.threads;
-            if (d.cpu.cores >= 20) this.serverMonitor.cpuModel = 'Intel Xeon (双路)';
+            if (d.cpu.cpuModel) this.serverMonitor.cpuModel = d.cpu.cpuModel;
           }
           if (d.memory) {
             if (d.memory.used !== undefined) this.serverMonitor.memUsed = Number(d.memory.used).toFixed(1);
@@ -2048,7 +2048,12 @@ export default {
           if (d.network) {
             if (d.network.bytesSent !== undefined) this.serverMonitor.bytesSent = d.network.bytesSent;
             if (d.network.bytesRecv !== undefined) this.serverMonitor.bytesRecv = d.network.bytesRecv;
-            this.serverMonitor.netStatus = `↑${d.network.bytesSent}MB ↓${d.network.bytesRecv}MB`;
+            this.serverMonitor.netStatus = `↑${d.network.bytesSent}MB/s ↓${d.network.bytesRecv}MB/s`;
+          }
+          if (d.load) {
+            if (d.load.load1 !== undefined) this.serverMonitor.load1 = Number(d.load.load1).toFixed(2);
+            if (d.load.load5 !== undefined) this.serverMonitor.load5 = Number(d.load.load5).toFixed(2);
+            if (d.load.load15 !== undefined) this.serverMonitor.load15 = Number(d.load.load15).toFixed(2);
           }
           const srvDev = this.devices.find(dev => dev.type === 'server');
           if (srvDev) {
@@ -2061,8 +2066,12 @@ export default {
       }
     },
     startServerMonitorPolling() {
-      // 仅在刚进入页面时读取一次数据，不再开启定时轮询
+      // 接入本机边缘算力服务器真实数据：进入页面立即取一次，之后每 5 秒刷新
       this.fetchServerMonitor();
+      if (this.serverMonitorTimer) clearInterval(this.serverMonitorTimer);
+      this.serverMonitorTimer = setInterval(() => {
+        this.fetchServerMonitor();
+      }, 5000);
     },
     stopServerMonitorPolling() {
       if (this.serverMonitorTimer) {

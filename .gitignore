@@ -16,6 +16,7 @@ defectDetection/detectPicture/
 # IDE
 .idea/
 .vscode/
+.qoder/
 
 # Python/Flask
 __pycache__/

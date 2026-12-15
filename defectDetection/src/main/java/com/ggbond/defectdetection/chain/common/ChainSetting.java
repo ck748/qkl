@@ -12,7 +12,9 @@ import java.util.Map;
 public class ChainSetting {
 
     /**
-     * 是否启用该链（关闭时不创建 Client，后端照常启动）
+     * 区块链节点连接开关。
+     * <p>true：后端启动阶段主动连接节点（正常启动，非懒加载），连不上直接启动失败报错；</p>
+     * <p>false：完全不依赖区块链节点，不创建 Client，后端照常启动。</p>
      */
     private boolean enabled = false;
 

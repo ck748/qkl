@@ -25,8 +25,6 @@ public class VideoHashService {
 
   public static final String BINARY = ChainResourceUtil.read("chain/private-chain/bin/ecc/VideoHash.bin");
 
-  public static final String SM_BINARY = ChainResourceUtil.read("chain/private-chain/bin/sm/VideoHash.bin");
-
   @Value("${chain.private-chain.contract.video-hash}")
   private String address;
 
