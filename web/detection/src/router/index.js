@@ -1,0 +1,71 @@
+import Vue from 'vue'
+import VueRouter from 'vue-router'
+import Home from "@/views/Home.vue";
+
+// 解决导航栏或者底部导航tabBar中的vue-router在3.0版本以上频繁点击菜单报错的问题。
+const originalPush = VueRouter.prototype.push
+VueRouter.prototype.push = function push (location) {
+    return originalPush.call(this, location).catch(err => err)
+}
+
+Vue.use(VueRouter)
+
+const routes = [
+    {
+        path: '/',
+        name: 'Manager',
+        component: () => import('../views/login.vue'),
+        redirect: '/login',  // 重定向到主页
+    },
+    { path: '/login', name: 'Login', meta: { name: '登录' }, component: () => import('../views/login.vue') },
+    {
+        path: '/home',
+        name: 'Home',
+        component: Home,
+        redirect: '/device-manager',
+        children: [
+            { path: '/data-annotation', name: 'Data-annotation.vue', meta: { name: '数据标注' }, component: () => import('../components/data-annotation.vue') },//新增数据标注路由
+            { path: '/query', name: 'Query', meta: { name: '溯源查询' }, component: () => import('../components/query.vue') },//新增溯源查询路由
+            { path: '/Double-stranded', name: 'Double-Stranded', meta: { name: '双链管理' }, component: () => import('../components/Double-stranded.vue') },  //新增加双链管理路由
+            { path: '/daping', name: 'Daping', meta: { name: '数据大屏' }, component: () => import('../components/daping.vue') }, // 新增数据大屏路由
+            { path: '/picture_detection', name: 'Picture_detection', meta: { name: '图片检测' }, component: () => import('../components/picture_detection.vue') },
+            { path: '/dashboard', name: 'Dashboard', meta: { name: '实时检测' }, component: () => import('../components/dashboard.vue') },
+            { path: '/device-manager', name: 'DeviceManager', meta: { name: '设备管理' }, component: () => import('../components/deviceManager.vue') },
+            { path: '/alarm-list', name: 'AlarmList', meta: { name: '告警列表' }, component: () => import('../components/alarmList.vue') },
+            { path: '/agv', name: 'Agv', meta: { name: '数字孪生' }, component: () => import('../components/agvControl.vue') },
+            { path: '/annotation', name: 'Annotation', meta: { name: '数据标注' }, component: () => import('../components/annotation.vue') },
+            { path: '/charts', name: 'Charts', meta: { name: '检测报表' }, component: () => import('../components/charts.vue') },
+            { path: '/warning', name: 'Warning', meta: { name: '异常管理' }, component: () => import('../components/warning.vue') },
+            { path: '/log', name: 'Log', meta: { name: '日志管理' }, component: () => import('../components/log.vue') },
+            { path: '/apimanager', name: 'apiManager', meta: { name: 'api管理' }, component: () => import('../components/apimanager.vue') },
+            { path: '/pwdmanager', name: 'pwdManager', meta: { name: '操作秘钥管理' }, component: () => import('../components/pwdmanager.vue') },
+            { path: '/camera', name: 'Camera', meta: { name: '摄像头监控' }, component: () => import('../components/camera.vue') },
+            { path: '/person', name: 'Person', meta: { name: '个人中心' }, component: () => import('../components/person.vue') },
+            { path: '/password', name: 'Password', meta: { name: '修改密码' }, component: () => import('../components/password.vue') },
+            { path: '/assembly', name: 'Assembly', meta: { name: '联盟链管理' }, component: () => import('../components/assembly.vue') }, // WeBase嵌入页面
+            { path: '/production', name: 'Production', meta: { name: '私有链管理' }, component: () => import('../components/private.vue') }, // 私有链管理页面
+        ]
+    }
+]
+
+const router = new VueRouter({
+    mode: 'history',
+    base: process.env.BASE_URL,
+    routes
+})
+
+router.beforeEach((to, from, next) => {
+    // to 是到达的路由信息
+    // from 是开源的路由信息
+    // next 是帮助我们跳转路由的函数
+    //let adminPaths = ['/111']
+    let user = JSON.parse(localStorage.getItem('useradmin') || '{}')
+    next()
+    if (user === null) {
+        // 如果当前登录的用户不是管理员，然后当前的到达的路径是管理员才有权限访问的路径，那这个时候我就让用户去到一个没有权限的页面，不让他访问实际的页面
+        next('/403')
+    } else {
+        next()
+    }
+})
+export default router

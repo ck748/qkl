@@ -1,0 +1,195 @@
+/* =========================================================
+   全站布局统一规范（layout-unify）
+   目标：所有页面共享同一套间距、圆角、阴影、配色与滚动条，
+        消除各页面自带 100vh / 多余内边距造成的溢出与深浅边。
+   ========================================================= */
+
+:root {
+  /* 间距 */
+  --page-pad: 18px;
+  --page-gap: 14px;
+  --block-gap: 12px;
+
+  /* 圆角 */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  /* 配色 */
+  --color-primary: #2563eb;
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+  --color-text: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #94a3b8;
+  --color-border: #e2e8f0;
+  --color-page-bg: #f1f5f9;
+  --color-card-bg: #ffffff;
+
+  /* 阴影 */
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-hover: 0 6px 18px rgba(15, 23, 42, 0.08);
+
+  /* 框架尺寸 */
+  --header-height: 64px;
+  --footer-height: 64px;
+  --frame-offset: 128px; /* header + footer */
+}
+
+/* ================= 页面根容器统一 ================= */
+/* 各页面根节点统一内边距与最小高度，避免 100vh 溢出出现多余滚动条 */
+.content-container > div {
+  box-sizing: border-box;
+  padding: var(--page-pad) !important;
+  min-height: calc(100vh - var(--frame-offset)) !important;
+}
+
+/* 页面根节点内的卡片/面板统一视觉（低侵入：只对齐圆角与阴影） */
+.content-container > div .el-card {
+  border-radius: var(--radius-md);
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-card);
+}
+
+/* ================= 全屏大屏 / 特殊页面例外 ================= */
+/* 链上产数大屏：零内边距，高度扣除框架 */
+.content-container > .blockchain-dashboard {
+  padding: 0 !important;
+  height: calc(100vh - var(--frame-offset)) !important;
+  min-height: calc(100vh - var(--frame-offset)) !important;
+}
+
+/* 数字孪生（深色）：保留紧凑内边距，高度铺满内容区（header 64 + footer 64 = 128） */
+.content-container > .agv-page {
+  padding: 10px !important;
+  height: calc(100vh - 128px) !important;
+}
+
+/* 数据标注：内部自带滚动窗口 */
+.content-container > .scroll-window {
+  padding: 0 !important;
+  height: calc(100vh - var(--frame-offset)) !important;
+}
+
+/* 标注平台：内部固定高度布局 */
+.content-container > .smart-annotation-platform {
+  height: calc(100vh - var(--frame-offset)) !important;
+}
+
+/* 个人中心 / 修改密码：保留垂直居中感 */
+.content-container > .person-container,
+.content-container > .password-container {
+  padding-top: 6vh !important;
+}
+
+/* ================= Element UI 统一皮肤 ================= */
+.el-button {
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+}
+
+.el-button--primary {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.el-button--primary:hover,
+.el-button--primary:focus {
+  background-color: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.el-input__inner,
+.el-textarea__inner,
+.el-select .el-input__inner {
+  border-radius: var(--radius-sm);
+}
+
+.el-table {
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.el-table th.el-table__cell {
+  background-color: #f8fafc;
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
+.el-dialog {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.el-dialog__header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.el-dialog__body {
+  padding: 20px;
+}
+
+.el-tag {
+  border-radius: 4px;
+}
+
+.el-pagination.is-background .el-pager li,
+.el-pagination.is-background .btn-prev,
+.el-pagination.is-background .btn-next {
+  border-radius: var(--radius-sm);
+}
+
+.el-tabs__item {
+  font-weight: 500;
+}
+
+.el-message {
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-hover);
+}
+
+/* ================= 全局滚动条统一 ================= */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.32);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.55);
+}
+
+/* ================= 通用工具类 ================= */
+.uni-card {
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.uni-page-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.uni-page-subtitle {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+}
+
+.font-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+}
