@@ -74,9 +74,10 @@ async function uploadImage(filePath) {
     // 读取文件
     const fileStream = fs.createReadStream(filePath);
     
-    // 创建FormData
+    // 创建FormData（字段名需与后端 /cameraWatch/upload 一致）
     const formData = new FormData();
-    formData.append('img', fileStream, fileName);
+    formData.append('image', fileStream, fileName);
+    formData.append('fileName', fileName);
     
     // 发送POST请求
     const response = await axios.post(config.uploadUrl, formData, {

@@ -55,6 +55,16 @@ ai:
     key: sk-931696cf528645f280b7c3aa5684b8e4
     model: qwen-turbo  # 可选: qwen-turbo(快速), qwen-plus(平衡), qwen-max(高级)
 
+  # 工业相机图片 AI 检测（/cameraWatch/upload 上传后自动触发）
+  detect:
+    # 模式: yolo=本地 YOLO 服务(predict/main.py, 8090) / qualified=现场判定服务(9001)
+    mode: yolo
+    timeout: 15000
+    yolo:
+      url: http://127.0.0.1:8090/detect
+    qualified:
+      url: http://192.168.1.3:9001/Qualified
+
 # 区块链配置（双链：私有链 + 联盟链）
 # Client 为懒创建：节点没启动时后端照常启动，接口返回"节点不可达"
 chain:

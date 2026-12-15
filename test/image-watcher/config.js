@@ -3,11 +3,13 @@
  */
 
 module.exports = {
-  // 监听目录（相对于image-watcher目录）
+  // 监听目录：海康威视相机软件的图片保存目录
+  // 相对路径以 image-watcher 目录为基准，也可以写绝对路径，如 'D:/Hikvision/Image'
   watchDir: './watchDir',
   
-  // 目标PC的上传地址（106的HTTP服务）
-  uploadUrl: 'http://192.168.1.106:8081/detect/img',
+  // 服务器上传接口：图片上传后自动落盘并触发 AI 检测
+  // 部署时把 127.0.0.1 换成服务器 IP
+  uploadUrl: 'http://127.0.0.1:8081/cameraWatch/upload',
   
   // 支持的图片格式（扩展名，小写）
   imageExtensions: ['.jpg', '.jpeg', '.png', '.bmp', '.gif', '.webp'],

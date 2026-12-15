@@ -44,7 +44,7 @@ cp your-image.jpg /watchDir/
 
 服务会自动：
 1. 检测新图片文件
-2. 上传到后端 `http://localhost:8081/detect/img`
+2. 上传到后端 `http://127.0.0.1:8081/cameraWatch/upload`（后端落盘后自动提交 AI 检测）
 3. 成功后移动到 `watchDir/processed/`
 4. 失败则移动到 `watchDir/failed/`
 
@@ -57,8 +57,8 @@ module.exports = {
   // 监听目录
   watchDir: './watchDir',
   
-  // 后端上传接口URL
-  uploadUrl: 'http://localhost:8081/detect/img',
+  // 后端上传接口URL（部署时改成服务器 IP，路径保持 /cameraWatch/upload）
+  uploadUrl: 'http://127.0.0.1:8081/cameraWatch/upload',
   
   // 支持的图片格式
   imageExtensions: ['.jpg', '.jpeg', '.png', '.bmp', '.gif', '.webp'],
@@ -74,7 +74,7 @@ module.exports = {
 🚀 图片监听服务已启动
 
 [2025-11-03 22:30:00] 📁 监听目录: C:\...\watchDir
-[2025-11-03 22:30:00] 🔗 上传接口: http://localhost:8081/detect/img
+[2025-11-03 22:30:00] 🔗 上传接口: http://127.0.0.1:8081/cameraWatch/upload
 [2025-11-03 22:30:00] 📷 支持格式: .jpg, .jpeg, .png, .bmp, .gif, .webp
 
 [2025-11-03 22:30:00] ✅ 后端服务连接正常

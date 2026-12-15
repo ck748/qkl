@@ -645,11 +645,16 @@ export default {
     
     // 初始化拉取数据
     this.loadLocalImages();
+    this.loadDetectedImagesForBatch();
     
     // 设置定时器轮询获取最新图片
     this.pollingTimer = setInterval(() => {
       this.loadLocalImages();
     }, 2000); // 增加轮询间隔到2秒，减轻后端压力
+    // 右侧已检图谱独立轮询，相机图片检测完成后能及时出现
+    this.detectedPollingTimer = setInterval(() => {
+      this.loadDetectedImagesForBatch();
+    }, 3000);
   },
   beforeDestroy() {
     // 取消订阅
@@ -657,6 +662,9 @@ export default {
     // 清除轮询定时器
     if (this.pollingTimer) {
       clearInterval(this.pollingTimer);
+    }
+    if (this.detectedPollingTimer) {
+      clearInterval(this.detectedPollingTimer);
     }
   },
   methods: {
@@ -747,7 +755,9 @@ export default {
     },
     Refresh() {
       // 1. 渲染已检缺陷工件图谱 (右侧图谱)
-      this.detectedImageList = [
+      this.detectedImageList = [];
+      this.loadDetectedImagesForBatch();
+      const _demoDetected = [
         {
           id: 'mock-1',
           workOrderId: '工件-1.jpg',
@@ -806,13 +816,13 @@ export default {
         qualityVerdict: '需现场复核'
       }];
 
-      this.$message.success('数据已刷新 (加载了演示数据)');
+      this.$message.success('数据已刷新');
     },
     // 获取 Base64 格式的完整图片路径
     getBase64ImageUrl(base64) {
       if (!base64) return '';
       // 如果已经是完整的 URL 或包含编码格式，直接返回
-      if (base64.startsWith('data:image') || base64.startsWith('/img/') || base64.startsWith('http')) {
+      if (base64.startsWith('data:image') || base64.startsWith('/img/') || base64.startsWith('http') || base64.startsWith('/api/')) {
         // 将可能存在的未编码空格进行替换，避免 Vue 在渲染 URL 时出错
         return encodeURI(base64);
       }
@@ -1195,9 +1205,6 @@ export default {
                     imageName: `待检工件-${index + 1}`
                   };
                 });
-                
-                // 仅当图片发生变化时，才重新加载批次缺陷数据，避免统计页面和图谱频繁闪烁
-                this.loadDetectedImagesForBatch(this.pendingImageList);
             }
           }
         })
@@ -1205,14 +1212,45 @@ export default {
           console.error('❌ 获取左侧待检工件图片失败:', err);
         });
     },
-    // 加载与当前 28 件待检工件匹配且有缺陷的记录（对接最新 /detection/batch/latest 接口）
-    loadDetectedImagesForBatch(batchList) {
-      // 按照需求，已关闭该模块的接口调用
-      return;
+    // 加载已完成 AI 检测的工件图谱（相机图片上传后自动检测的结果）
+    loadDetectedImagesForBatch() {
+      axios.get('/api/cameraWatch/detected', { params: { limit: 28 } })
+        .then(response => {
+          if (response.data && response.data.code === 200) {
+            const records = response.data.data || [];
+            this.detectedImageList = records.map(r => this.mapDetectedRecord(r));
+          }
+        })
+        .catch(err => {
+          console.error('❌ 获取已检缺陷工件失败:', err);
+        });
+    },
+    // 把后端相机检测记录映射为图谱卡片结构
+    mapDetectedRecord(record) {
+      let defections = [];
+      if (record.defectionsJson) {
+        try {
+          defections = JSON.parse(record.defectionsJson);
+        } catch (e) {
+          defections = [];
+        }
+      }
+      const imageName = record.annotatedName || record.storedName;
+      return {
+        id: record.id,
+        workOrderId: record.fileName || record.storedName,
+        filename: record.storedName,
+        time: record.detectTime || record.uploadTime,
+        defectionsSum: record.defectCount != null ? record.defectCount : defections.length,
+        imgBase64: `/api/cameraWatch/image?name=${encodeURIComponent(imageName)}`,
+        defections: defections,
+        aiStatus: record.aiStatus,
+        confidence: record.confidence,
+        isQualified: record.isQualified
+      };
     },
     // 降级兜底：从历史数据拉取缺陷图谱
     fallbackLoadHistoryDefects(batchList) {
-      // 按照需求，已关闭该模块的接口调用
       return;
     },
     // 处理待检图片路径
@@ -1259,26 +1297,6 @@ export default {
         this.previewTitle = `已检缺陷工件切片 #${String(index + 1).padStart(2, '0')}`;
       }
       this.previewDialogVisible = true;
-
-      // 若为缺陷工件，动态异步拉取详情接口以获取完整缺陷信息明细
-      if (type === 'detected' && item && item.id) {
-        this.previewLoading = true;
-        axios.get(`api/detectInfo/info/details?id=${item.id}`)
-          .then(response => {
-            this.previewLoading = false;
-            if (response.data && response.data.code === 200 && response.data.data) {
-              const detail = response.data.data;
-              this.$set(this.previewItem, 'defections', detail.defections || []);
-              if (detail.imgBase64) {
-                this.$set(this.previewItem, 'imgBase64', detail.imgBase64);
-              }
-            }
-          })
-          .catch(err => {
-            this.previewLoading = false;
-            console.error('获取缺陷明细失败:', err);
-          });
-      }
     }
   }
 };
