@@ -6,6 +6,9 @@ from flask import Flask, request
 from ultralytics import YOLO  # 修改这里
 
 app = Flask(__name__)
+# Flask 3.1 起默认限制非文件表单字段为 500KB，相机图片的 base64 会超限报 413
+app.config['MAX_FORM_MEMORY_SIZE'] = None
+app.config['MAX_CONTENT_LENGTH'] = None
 
 @app.route('/test', methods=['get'])
 def test():
