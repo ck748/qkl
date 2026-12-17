@@ -12,7 +12,7 @@
         <div class="query-input-group">
           <el-input
             v-model="queryForm.shaftCode"
-            placeholder="请输入半轴编码 (如:SN-89-63)"
+            placeholder="请输入半轴编码 (如:SN-89-67)"
             clearable
             size="medium"
             class="shaft-input"
@@ -44,7 +44,7 @@
         </div>
         
         <div class="query-tips">
-          <p><i class="el-icon-info"></i> 支持编码：SN-89-63, SN-89-98, SN-64-65, SN-65-66</p>
+          <p><i class="el-icon-info"></i> 支持编码：SN-89-67（链上数据完整示例），仅展示已上链的真实数据</p>
           <p><i class="el-icon-s-data"></i> 查询范围：可查询已上链的半轴溯源信息，包含原料、生产、检测全流程</p>
         </div>
       </div>
@@ -298,12 +298,6 @@
             </el-col>
             <el-col :span="8">
               <div class="info-item">
-                <div class="info-label">生产日期</div>
-                <div class="info-value">{{ traceData.productionDate }}</div>
-              </div>
-            </el-col>
-            <el-col :span="8">
-              <div class="info-item">
                 <div class="info-label">出厂日期</div>
                 <div class="info-value">{{ traceData.factoryDate }}</div>
               </div>
@@ -312,7 +306,7 @@
               <div class="info-item">
                 <div class="info-label">质检状态</div>
                 <div class="info-value">
-                  <el-tag :type="traceData.qualityStatus === '合格' ? 'success' : 'danger'" size="small">
+                  <el-tag :type="qualityTagType" size="small">
                     {{ traceData.qualityStatus }}
                   </el-tag>
                 </div>
@@ -337,12 +331,12 @@
                   <span class="title-text">原料产地</span>
                 </div>
                 <div class="section-status">
-                  <el-tag type="success" size="mini" v-if="traceData.rawMaterial?.status === '合格'">
-                    验证通过
+                  <el-tag type="success" size="mini" v-if="traceData.rawMaterial">
+                    已上链
                   </el-tag>
                 </div>
               </div>
-              <el-row :gutter="20" class="section-content">
+              <el-row :gutter="20" class="section-content" v-if="traceData.rawMaterial">
                 <el-col :span="8">
                   <div class="detail-item">
                     <div class="detail-label">供应商</div>
@@ -363,24 +357,8 @@
                 </el-col>
                 <el-col :span="8">
                   <div class="detail-item">
-                    <div class="detail-label">采购日期</div>
-                    <div class="detail-value">{{ traceData.rawMaterial?.purchaseDate || '--' }}</div>
-                  </div>
-                </el-col>
-                <el-col :span="8">
-                  <div class="detail-item">
-                    <div class="detail-label">检验报告</div>
-                    <div class="detail-value">
-                      <el-button
-                        v-if="traceData.rawMaterial?.reportUrl"
-                        type="text"
-                        @click="viewReport(traceData.rawMaterial.reportUrl)"
-                        size="small"
-                      >
-                        查看报告
-                      </el-button>
-                      <span v-else>--</span>
-                    </div>
+                    <div class="detail-label">原料入库时间(链上)</div>
+                    <div class="detail-value">{{ traceData.rawMaterial?.createDate || '--' }}</div>
                   </div>
                 </el-col>
                 <el-col :span="8">
@@ -389,7 +367,26 @@
                     <div class="detail-value">{{ traceData.rawMaterial?.batchNo || '--' }}</div>
                   </div>
                 </el-col>
+                <el-col :span="8">
+                  <div class="detail-item">
+                    <div class="detail-label">原料总用量</div>
+                    <div class="detail-value">{{ traceData.rawMaterial?.totalQuantity ?? '--' }}</div>
+                  </div>
+                </el-col>
+                <el-col :span="8">
+                  <div class="detail-item">
+                    <div class="detail-label">已使用量</div>
+                    <div class="detail-value">{{ traceData.rawMaterial?.usedQuantity ?? '--' }}</div>
+                  </div>
+                </el-col>
+                <el-col :span="8">
+                  <div class="detail-item">
+                    <div class="detail-label">剩余量</div>
+                    <div class="detail-value">{{ traceData.rawMaterial?.remainingQuantity ?? '--' }}</div>
+                  </div>
+                </el-col>
               </el-row>
+              <p v-else class="no-chain-tip">链上暂无该半轴的原料批次记录（RawMaterial 合约重建后尚未重新上链）</p>
             </div>
 
             <!-- 一车间（锻造） -->
@@ -400,64 +397,12 @@
                   <span class="title-text">一车间（锻造）</span>
                 </div>
                 <div class="section-status-right">
-                  <div class="quality-result">
-                    <span class="result-label">质检结果：</span>
-                    <el-tag 
-                      v-if="traceData.workshop1?.qualityCheck"
-                      :type="traceData.workshop1.qualityCheck.result === '合格' ? 'success' : 'danger'"
-                      size="mini"
-                    >
-                      {{ traceData.workshop1.qualityCheck.result || '--' }}
-                    </el-tag>
-                    <span v-else>--</span>
-                  </div>
-                  <el-tag :type="getWorkshopStatus(traceData.workshop1)" size="mini">
-                    {{ traceData.workshop1?.status || '--' }}
+                  <el-tag type="info" size="mini">
+                    已上链工序 {{ chainSteps(traceData.workshop1, 3) }}
                   </el-tag>
                 </div>
               </div>
-              <el-row :gutter="20" class="section-content">
-                <el-col :span="8">
-                  <div class="detail-item">
-                    <div class="detail-label">加工日期</div>
-                    <div class="detail-value">{{ traceData.workshop1?.processDate || '--' }}</div>
-                  </div>
-                </el-col>
-                <el-col :span="8">
-                  <div class="detail-item">
-                    <div class="detail-label">操作员</div>
-                    <div class="detail-value">{{ traceData.workshop1?.operator || '--' }}</div>
-                  </div>
-                </el-col>
-                <el-col :span="8">
-                  <div class="detail-item">
-                    <div class="detail-label">设备编号</div>
-                    <div class="detail-value">{{ traceData.workshop1?.equipmentNo || '--' }}</div>
-                  </div>
-                </el-col>
-                <el-col :span="12">
-                  <div class="detail-item">
-                    <div class="detail-label">加工参数</div>
-                    <div class="detail-value">
-                      <span v-if="traceData.workshop1?.parameters">
-                        温度：{{ traceData.workshop1.parameters.temperature || '--' }}℃，
-                        压力：{{ traceData.workshop1.parameters.pressure || '--' }}MPa
-                      </span>
-                      <span v-else>--</span>
-                    </div>
-                  </div>
-                </el-col>
-                <el-col :span="12">
-                  <div class="detail-item">
-                    <div class="detail-label">质检员</div>
-                    <div class="detail-value">
-                      <span v-if="traceData.workshop1?.qualityCheck?.inspector">
-                        {{ traceData.workshop1.qualityCheck.inspector }}
-                      </span>
-                      <span v-else>--</span>
-                    </div>
-                  </div>
-                </el-col>
+              <el-row :gutter="20" class="section-content" v-if="traceData.workshop1">
                 <!-- 切割下料工序 -->
                 <el-col :span="24" v-if="traceData.workshop1?.cutting">
                   <div class="detail-item full-width">
@@ -494,6 +439,7 @@
                   </div>
                 </el-col>
               </el-row>
+              <p v-else class="no-chain-tip">链上暂无一车间工序数据</p>
             </div>
 
             <!-- 二车间（热处理） -->
@@ -504,60 +450,12 @@
                   <span class="title-text">二车间（热处理）</span>
                 </div>
                 <div class="section-status-right">
-                  <div class="quality-result">
-                    <span class="result-label">硬度检测：</span>
-                    <span v-if="traceData.workshop2?.hardnessTest">
-                      {{ traceData.workshop2.hardnessTest.value || '--' }} HRC
-                    </span>
-                    <span v-else>--</span>
-                  </div>
-                  <el-tag :type="getWorkshopStatus(traceData.workshop2)" size="mini">
-                    {{ traceData.workshop2?.status || '--' }}
+                  <el-tag type="info" size="mini">
+                    已上链工序 {{ chainSteps(traceData.workshop2, 4) }}
                   </el-tag>
                 </div>
               </div>
-              <el-row :gutter="20" class="section-content">
-                <el-col :span="8">
-                  <div class="detail-item">
-                    <div class="detail-label">热处理日期</div>
-                    <div class="detail-value">{{ traceData.workshop2?.processDate || '--' }}</div>
-                  </div>
-                </el-col>
-                <el-col :span="8">
-                  <div class="detail-item">
-                    <div class="detail-label">工艺类型</div>
-                    <div class="detail-value">{{ traceData.workshop2?.processType || '--' }}</div>
-                  </div>
-                </el-col>
-                <el-col :span="8">
-                  <div class="detail-item">
-                    <div class="detail-label">操作员</div>
-                    <div class="detail-value">{{ traceData.workshop2?.operator || '--' }}</div>
-                  </div>
-                </el-col>
-                <el-col :span="12">
-                  <div class="detail-item">
-                    <div class="detail-label">温度曲线</div>
-                    <div class="detail-value">
-                      <span v-if="traceData.workshop2?.temperatureCurve">
-                        升温：{{ traceData.workshop2.temperatureCurve.heating || '--' }}℃，
-                        保温：{{ traceData.workshop2.temperatureCurve.holding || '--' }}℃
-                      </span>
-                      <span v-else>--</span>
-                    </div>
-                  </div>
-                </el-col>
-                <el-col :span="12">
-                  <div class="detail-item">
-                    <div class="detail-label">硬度标准</div>
-                    <div class="detail-value">
-                      <span v-if="traceData.workshop2?.hardnessTest?.standard">
-                        {{ traceData.workshop2.hardnessTest.standard || '--' }}
-                      </span>
-                      <span v-else>--</span>
-                    </div>
-                  </div>
-                </el-col>
+              <el-row :gutter="20" class="section-content" v-if="traceData.workshop2">
                 <!-- 钻中心孔工序 -->
                 <el-col :span="24" v-if="traceData.workshop2?.drilling">
                   <div class="detail-item full-width">
@@ -604,6 +502,7 @@
                   </div>
                 </el-col>
               </el-row>
+              <p v-else class="no-chain-tip">链上暂无二车间工序数据</p>
             </div>
 
             <!-- 三车间（机加工） -->
@@ -614,64 +513,12 @@
                   <span class="title-text">三车间（机加工）</span>
                 </div>
                 <div class="section-status-right">
-                  <div class="quality-result">
-                    <span class="result-label">精度检测：</span>
-                    <el-tag 
-                      v-if="traceData.workshop3?.precisionCheck"
-                      :type="traceData.workshop3.precisionCheck.result === '合格' ? 'success' : 'danger'"
-                      size="mini"
-                    >
-                      {{ traceData.workshop3.precisionCheck.result || '--' }}
-                    </el-tag>
-                    <span v-else>--</span>
-                  </div>
-                  <el-tag :type="getWorkshopStatus(traceData.workshop3)" size="mini">
-                    {{ traceData.workshop3?.status || '--' }}
+                  <el-tag type="info" size="mini">
+                    已上链工序 {{ chainSteps(traceData.workshop3, 4) }}
                   </el-tag>
                 </div>
               </div>
-              <el-row :gutter="20" class="section-content">
-                <el-col :span="8">
-                  <div class="detail-item">
-                    <div class="detail-label">加工日期</div>
-                    <div class="detail-value">{{ traceData.workshop3?.processDate || '--' }}</div>
-                  </div>
-                </el-col>
-                <el-col :span="8">
-                  <div class="detail-item">
-                    <div class="detail-label">机床编号</div>
-                    <div class="detail-value">{{ traceData.workshop3?.machineNo || '--' }}</div>
-                  </div>
-                </el-col>
-                <el-col :span="8">
-                  <div class="detail-item">
-                    <div class="detail-label">操作员</div>
-                    <div class="detail-value">{{ traceData.workshop3?.operator || '--' }}</div>
-                  </div>
-                </el-col>
-                <el-col :span="12">
-                  <div class="detail-item">
-                    <div class="detail-label">加工尺寸</div>
-                    <div class="detail-value">
-                      <span v-if="traceData.workshop3?.dimensions">
-                        长度：{{ traceData.workshop3.dimensions.length || '--' }}mm，
-                        直径：{{ traceData.workshop3.dimensions.diameter || '--' }}mm
-                      </span>
-                      <span v-else>--</span>
-                    </div>
-                  </div>
-                </el-col>
-                <el-col :span="12">
-                  <div class="detail-item">
-                    <div class="detail-label">公差标准</div>
-                    <div class="detail-value">
-                      <span v-if="traceData.workshop3?.precisionCheck?.tolerance">
-                        {{ traceData.workshop3.precisionCheck.tolerance }}
-                      </span>
-                      <span v-else>--</span>
-                    </div>
-                  </div>
-                </el-col>
+              <el-row :gutter="20" class="section-content" v-if="traceData.workshop3">
                 <!-- 淬火工序 -->
                 <el-col :span="24" v-if="traceData.workshop3?.quenching">
                   <div class="detail-item full-width">
@@ -717,6 +564,7 @@
                   </div>
                 </el-col>
               </el-row>
+              <p v-else class="no-chain-tip">链上暂无三车间工序数据（WorkshopThree 合约重建后尚未重新上链）</p>
             </div>
 
             <!-- 四车间（装配） -->
@@ -727,63 +575,12 @@
                   <span class="title-text">四车间（装配）</span>
                 </div>
                 <div class="section-status-right">
-                  <div class="quality-result">
-                    <span class="result-label">装配检测：</span>
-                    <el-tag 
-                      v-if="traceData.workshop4?.assemblyCheck"
-                      :type="traceData.workshop4.assemblyCheck.result === '合格' ? 'success' : 'danger'"
-                      size="mini"
-                    >
-                      {{ traceData.workshop4.assemblyCheck.result || '--' }}
-                    </el-tag>
-                    <span v-else>--</span>
-                  </div>
-                  <el-tag :type="getWorkshopStatus(traceData.workshop4)" size="mini">
-                    {{ traceData.workshop4?.status || '--' }}
+                  <el-tag type="info" size="mini">
+                    已上链工序 {{ chainSteps(traceData.workshop4, 3) }}
                   </el-tag>
                 </div>
               </div>
-              <el-row :gutter="20" class="section-content">
-                <el-col :span="8">
-                  <div class="detail-item">
-                    <div class="detail-label">装配日期</div>
-                    <div class="detail-value">{{ traceData.workshop4?.assemblyDate || '--' }}</div>
-                  </div>
-                </el-col>
-                <el-col :span="8">
-                  <div class="detail-item">
-                    <div class="detail-label">装配员</div>
-                    <div class="detail-value">{{ traceData.workshop4?.assembler || '--' }}</div>
-                  </div>
-                </el-col>
-                <el-col :span="8">
-                  <div class="detail-item">
-                    <div class="detail-label">工位编号</div>
-                    <div class="detail-value">{{ traceData.workshop4?.workstationNo || '--' }}</div>
-                  </div>
-                </el-col>
-                <el-col :span="12">
-                  <div class="detail-item">
-                    <div class="detail-label">配件清单</div>
-                    <div class="detail-value">
-                      <span v-if="traceData.workshop4?.partsList?.length">
-                        {{ traceData.workshop4.partsList.join(', ') }}
-                      </span>
-                      <span v-else>--</span>
-                    </div>
-                  </div>
-                </el-col>
-                <el-col :span="12">
-                  <div class="detail-item">
-                    <div class="detail-label">检测员</div>
-                    <div class="detail-value">
-                      <span v-if="traceData.workshop4?.assemblyCheck?.inspector">
-                        {{ traceData.workshop4.assemblyCheck.inspector }}
-                      </span>
-                      <span v-else>--</span>
-                    </div>
-                  </div>
-                </el-col>
+              <el-row :gutter="20" class="section-content" v-if="traceData.workshop4">
                 <!-- 喷漆工序 -->
                 <el-col :span="24" v-if="traceData.workshop4?.painting">
                   <div class="detail-item full-width">
@@ -805,7 +602,21 @@
                     </div>
                   </div>
                 </el-col>
+                <!-- 成品终检工序 -->
+                <el-col :span="24" v-if="traceData.workshop4?.quality">
+                  <div class="detail-item full-width">
+                    <div class="detail-label" style="font-weight: bold; color: #F56C6C;">③ 成品终检</div>
+                    <div class="detail-value">
+                      <span>合格数量：{{ traceData.workshop4.quality.qualifiedCount }} | </span>
+                      <span>划痕：<el-tag :type="traceData.workshop4.quality.scratchCount > 0 ? 'warning' : 'success'" size="mini">{{ traceData.workshop4.quality.scratchCount }}</el-tag> | </span>
+                      <span>裂痕：<el-tag :type="traceData.workshop4.quality.crackCount > 0 ? 'danger' : 'success'" size="mini">{{ traceData.workshop4.quality.crackCount }}</el-tag> | </span>
+                      <span>质检时间：{{ traceData.workshop4.quality.inspectionTime }} | </span>
+                      <span>质检员：{{ traceData.workshop4.quality.inspector }}</span>
+                    </div>
+                  </div>
+                </el-col>
               </el-row>
+              <p v-else class="no-chain-tip">链上暂无四车间工序数据</p>
             </div>
 
             <!-- AI认证 -->
@@ -818,16 +629,16 @@
                 <div class="section-status-right">
                   <div class="quality-result">
                     <span class="result-label">认证分数：</span>
-                    <span v-if="traceData.aiCertification?.certificationScore">
+                    <span v-if="traceData.aiCertification?.certificationScore != null">
                       <span class="score-value">{{ traceData.aiCertification.certificationScore }}</span> 分
                     </span>
-                    <span v-else>--</span>
+                    <span v-else>{{ aiLoading ? '分析中…' : '未认证' }}</span>
                   </div>
                   <el-tag 
-                    :type="traceData.aiCertification?.certificationStatus === '认证通过' ? 'success' : 'danger'"
+                    :type="aiCertTagType"
                     size="mini"
                   >
-                    {{ traceData.aiCertification?.certificationStatus || '--' }}
+                    {{ traceData.aiCertification?.certificationStatus || (aiLoading ? '认证中…' : '未认证') }}
                   </el-tag>
                 </div>
               </div>
@@ -835,13 +646,13 @@
                 <el-col :span="8">
                   <div class="detail-item">
                     <div class="detail-label">认证时间</div>
-                    <div class="detail-value">{{ traceData.aiCertification?.certificationTime || '--' }}</div>
+                    <div class="detail-value">{{ traceData.aiCertification?.certificationTime || (aiLoading ? '分析中…' : '--') }}</div>
                   </div>
                 </el-col>
                 <el-col :span="8">
                   <div class="detail-item">
                     <div class="detail-label">AI模型版本</div>
-                    <div class="detail-value">{{ traceData.aiCertification?.aiModelVersion || '--' }}</div>
+                    <div class="detail-value">{{ traceData.aiCertification?.aiModelVersion || (aiLoading ? '分析中…' : '--') }}</div>
                   </div>
                 </el-col>
                 <el-col :span="8">
@@ -851,7 +662,7 @@
                       <span v-if="traceData.aiCertification?.certificationDetails">
                         {{ traceData.aiCertification.certificationDetails.length }} 项
                       </span>
-                      <span v-else>--</span>
+                      <span v-else>{{ aiLoading ? '分析中…' : '--' }}</span>
                     </div>
                   </div>
                 </el-col>
@@ -862,7 +673,7 @@
                       <p v-if="traceData.aiCertification?.reportSummary" class="report-summary">
                         {{ traceData.aiCertification.reportSummary }}
                       </p>
-                      <span v-else>--</span>
+                      <span v-else>{{ aiLoading ? '分析中…' : (aiError || '--') }}</span>
                     </div>
                   </div>
                 </el-col>
@@ -874,9 +685,10 @@
                         <el-tag
                           v-for="(item, index) in traceData.aiCertification.certificationDetails"
                           :key="index"
-                          :type="item.result === '通过' ? 'success' : 'danger'"
+                          :type="item.result === '通过' ? 'success' : (item.result === '未上链' ? 'info' : 'danger')"
                           size="mini"
                           class="ai-tag"
+                          :title="item.value ? `实测：${item.value}（标准：${item.standard}）` : `标准：${item.standard}`"
                         >
                           {{ item.item }}: {{ item.result }}
                         </el-tag>
@@ -907,27 +719,17 @@
               </el-col>
               <el-col :span="8">
                 <div class="blockchain-item">
-                  <div class="blockchain-label">交易ID</div>
-                    <div class="blockchain-value">{{ traceData.blockchainInfo?.transactionId }}</div>
+                  <div class="blockchain-label">区块高度</div>
+                    <div class="blockchain-value">{{ traceData.blockchainInfo?.blockNumber }}</div>
                 </div>
               </el-col>
               <el-col :span="8">
                 <div class="blockchain-item">
-                  <div class="blockchain-label">上链时间</div>
-                  <div class="blockchain-value">{{ traceData.blockchainInfo?.onChainTime }}</div>
+                  <div class="blockchain-label">最新区块时间</div>
+                  <div class="blockchain-value">{{ traceData.blockchainInfo?.blockTime }}</div>
                 </div>
               </el-col>
             </el-row>
-            <div class="blockchain-qr" v-if="traceData.blockchainInfo?.blockHash">
-              <div class="qr-title">区块链验证二维码</div>
-              <div class="qr-code-placeholder">
-                <div class="qr-code">
-                  <i class="el-icon-picture-outline"></i>
-                  <span>二维码区域</span>
-                </div>
-                <p class="qr-tip">扫描二维码验证区块链存证信息</p>
-              </div>
-            </div>
           </div>
         </div>
       </div>
@@ -959,6 +761,8 @@ export default {
       queryLoading: false,
       exportLoading: false,
       aiAnalysisLoading: false,
+      aiLoading: false,
+      aiError: '',
       showResult: false,
       // 查询时间
       queryTime: '',
@@ -969,7 +773,6 @@ export default {
         shaftCode: '',
         productModel: '',
         batchNumber: '',
-        productionDate: '',
         factoryDate: '',
         qualityStatus: '',
         isOnChain: false,
@@ -993,23 +796,39 @@ export default {
           { label: '不合格', value: '不合格' },
           { label: '待检测', value: '待检测' }
         ]},
-        { key: 'productionDate', label: '生产日期', type: 'date', placeholder: '选择日期', value: '' },
+        { key: 'factoryDate', label: '出厂日期', type: 'date', placeholder: '选择日期', value: '' },
         { key: 'productModel', label: '产品型号', type: 'input', placeholder: '输入型号', value: '' }
       ],
       // 示例编码
-      exampleCodes: ['SN-89-63', 'SN-89-98', 'SN-64-65', 'SN-65-66']
+      exampleCodes: ['SN-89-67']
     }
   },
   computed: {
     // 结果标签类型
     resultTagType() {
-      if (!this.traceData.qualityStatus) return 'info'
-      return this.traceData.qualityStatus === '合格' ? 'success' : 'danger'
+      const s = this.traceData.qualityStatus
+      if (!s || s === '待检测' || s === '待复检') return 'warning'
+      return s === '合格' ? 'success' : 'danger'
     },
     // 结果标签文本
     resultTagText() {
-      if (!this.traceData.qualityStatus) return '未知'
-      return this.traceData.qualityStatus === '合格' ? '质量合格' : '质量异常'
+      const s = this.traceData.qualityStatus
+      if (!s) return '未知'
+      if (s === '合格') return '质量合格'
+      if (s === '待检测' || s === '待复检') return s
+      return '质量异常'
+    },
+    // 基本信息质检标签类型
+    qualityTagType() {
+      const s = this.traceData.qualityStatus
+      if (!s || s === '待检测' || s === '待复检') return 'warning'
+      return s === '合格' ? 'success' : 'danger'
+    },
+    // AI认证状态标签类型
+    aiCertTagType() {
+      const s = this.traceData.aiCertification?.certificationStatus
+      if (!s) return 'info'
+      return s === '认证通过' ? 'success' : 'danger'
     }
   },
   methods: {
@@ -1038,6 +857,9 @@ export default {
           this.showResult = true
           
           this.$message.success('查询成功！')
+          
+          // AI认证异步补数，不阻塞主数据展示
+          this.runAiCertification()
         } else {
           this.$message.error(response?.message || '查询失败，请检查编码是否正确')
         }
@@ -1130,6 +952,10 @@ export default {
       this.queryTime = row.time.replace('/', '-') + ':00'
       this.showResult = true
       this.$message.info(`查看 ${row.shaftId} 的溯源详情`)
+      // 历史记录里的AI认证结果可能未落盘，重新认证一次
+      if (!this.traceData.aiCertification) {
+        this.runAiCertification()
+      }
     },
 
     // 关闭结果详情
@@ -1201,17 +1027,15 @@ export default {
       }
     },
         
-    // 转换后端数据为前端展示格式
+    // 转换后端数据为前端展示格式（只透传链上真实数据）
     transformTraceData(shaftCode, backendData) {
-      // 直接使用后端返回的真实数据，不再填充模拟数据
       return {
         shaftCode,
         productModel: backendData.productModel || '--',
-        batchNumber: backendData.materialBatch || '--',
-        productionDate: backendData.productionDate || '--',
-        factoryDate: backendData.updateTime || '--',
-        qualityStatus: this.getQualityStatus(backendData.defectLevel, backendData.status),
-        isOnChain: backendData.isOnChain !== undefined ? backendData.isOnChain : true,
+        batchNumber: backendData.rawMaterial?.batchNo || backendData.materialBatch || '--',
+        factoryDate: backendData.factoryDate || '--',
+        qualityStatus: backendData.qualityStatus || '待检测',
+        isOnChain: !!backendData.isOnChain,
             
         // 原料产地数据 - 从后端获取
         rawMaterial: backendData.rawMaterial || null,
@@ -1228,40 +1052,52 @@ export default {
         // 四车间（装配）- 从后端获取
         workshop4: backendData.workshop4 || null,
             
-        // AI认证 - 从后端获取
-        aiCertification: backendData.aiCertification || null,
+        // AI认证 - 查询后由 /api/trace/analyze 异步补充
+        aiCertification: null,
             
         // 区块链信息 - 从后端获取
         blockchainInfo: backendData.blockchainInfo || null
       }
     },
 
-
-
-    // 获取质量状态
-    getQualityStatus(defectLevel, status) {
-      if (status === '合格') return '合格'
-      if (status === '不合格') return '不合格'
-      if (defectLevel === 0) return '合格'
-      if (defectLevel >= 3) return '不合格'
-      return status || '待检测'
+    // 已上链工序统计
+    chainSteps(workshop, total) {
+      const n = workshop ? Object.keys(workshop).length : 0
+      return `${n}/${total}`
     },
+
+    // AI智能认证：规则引擎+LLM分析，结果映射进认证区块
+    async runAiCertification() {
+      if (!this.traceData || !this.traceData.shaftCode) return
+      
+      this.aiLoading = true
+      this.aiError = ''
+      
+      try {
+        const response = await axios.get(`/api/trace/analyze/${this.traceData.shaftCode}`)
+        const d = response.data?.data
         
-    // 计算评分
-    calculateScore(defectLevel) {
-      if (defectLevel === 0) return 98
-      if (defectLevel === 1) return 92
-      if (defectLevel === 2) return 85
-      if (defectLevel === 3) return 65
-      return 95
-    },
-
-    // 获取车间状态标签类型
-    getWorkshopStatus(workshop) {
-      if (!workshop) return 'info'
-      return workshop.status === '已完成' ? 'success' : 
-             workshop.status === '进行中' ? 'warning' : 
-             workshop.status === '异常' ? 'danger' : 'info'
+        if (response.data.code === 200 && d) {
+          this.traceData = {
+            ...this.traceData,
+            aiCertification: {
+              certificationScore: d.score,
+              certificationStatus: d.certificationStatus,
+              certificationTime: d.certificationTime,
+              aiModelVersion: d.modelVersion,
+              reportSummary: d.overallAssessment,
+              certificationDetails: d.details
+            }
+          }
+        } else {
+          this.aiError = response.data?.msg || 'AI认证未完成'
+        }
+      } catch (error) {
+        console.error('AI认证失败:', error)
+        this.aiError = 'AI认证请求失败'
+      } finally {
+        this.aiLoading = false
+      }
     },
 
     // 刷新页面
@@ -1297,7 +1133,6 @@ export default {
         shaftCode: '',
         productModel: '',
         batchNumber: '',
-        productionDate: '',
         factoryDate: '',
         qualityStatus: '',
         isOnChain: false,
@@ -1356,36 +1191,21 @@ export default {
       this.$message.info('分享功能开发中...')
     },
 
-    // AI分析处理
+    // AI分析处理（手动重新认证）
     async handleAIAnalysis() {
       if (!this.traceData || !this.traceData.shaftCode) {
         return this.$message.warning('请先查询产品溯源信息')
       }
       
-      try {
-        this.aiAnalysisLoading = true
-        
-        // 调用AI分析API
-        const response = await axios.get(`/api/trace/analyze/${this.traceData.shaftCode}`)
-        
-        if (response.data.code === 200 && response.data.data) {
-          this.$message.success('AI分析完成！')
-          // 这里可以显示AI分析结果
-        } else {
-          this.$message.error(response.data.message || 'AI分析失败')
-        }
-      } catch (error) {
-        console.error('AI分析失败:', error)
-        this.$message.error('AI分析请求失败，请稍后重试')
-      } finally {
-        this.aiAnalysisLoading = false
+      this.aiAnalysisLoading = true
+      await this.runAiCertification()
+      this.aiAnalysisLoading = false
+      
+      if (this.traceData.aiCertification) {
+        this.$message.success(`AI认证完成：${this.traceData.aiCertification.certificationScore} 分`)
+      } else {
+        this.$message.error(this.aiError || 'AI分析失败')
       }
-    },
-
-    // 查看报告
-    viewReport(url) {
-      this.$message.info(`打开报告：${url}`)
-      // window.open(url, '_blank')
     }
   },
   
@@ -1978,6 +1798,12 @@ export default {
   color: #303133;
   word-break: break-all;
   line-height: 1.6;
+}
+
+.no-chain-tip {
+  margin: 8px 0 4px;
+  color: #909399;
+  font-size: 13px;
 }
 
 .report-summary {
