@@ -1,90 +1,137 @@
 <template>
   <div class="login-page">
     <!-- 背景装饰 -->
-    <div class="bg-decor">
+    <div class="bg-decor" aria-hidden="true">
+      <div class="bg-photo" :style="{ backgroundImage: 'url(' + pageBg + ')' }"></div>
       <div class="grid-overlay"></div>
       <div class="glow glow-a"></div>
       <div class="glow glow-b"></div>
+      <div class="glow glow-c"></div>
     </div>
 
-    <div class="login-card">
-      <!-- 左侧品牌区 -->
-      <div class="brand-side">
-        <div class="brand-top">
-          <div class="brand-logo">
-            <i class="el-icon-connection"></i>
+    <div class="login-shell">
+      <div class="login-card">
+        <!-- 左侧品牌区 -->
+        <aside class="brand-side">
+          <!-- 工业场景背景图：机械臂 + AGV 小车 -->
+          <div class="brand-photo" :style="{ backgroundImage: 'url(' + panelBg + ')' }"></div>
+          <div class="brand-shade"></div>
+
+          <div class="brand-top">
+            <div class="brand-logo">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" />
+                <path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" />
+              </svg>
+            </div>
+            <h1 class="brand-title">链证溯源系统</h1>
+            <p class="brand-sub">汽车半轴多模态跨链追溯 AI 诊断</p>
           </div>
-          <h1 class="brand-title">链证溯源系统</h1>
-          <p class="brand-sub">汽车半轴多模态跨链追溯 AI 诊断</p>
-        </div>
 
-        <ul class="brand-features">
-          <li><i class="el-icon-coin"></i><span>区块链存证溯源</span></li>
-          <li><i class="el-icon-cpu"></i><span>产线设备实时物联</span></li>
-          <li><i class="el-icon-data-analysis"></i><span>缺陷智能检测分析</span></li>
-        </ul>
+          <ul class="brand-features">
+            <li>
+              <span class="feat-icon"><i class="el-icon-coin"></i></span>
+              <div class="feat-text">
+                <strong>区块链存证溯源</strong>
+                <em>生产数据上链存证，全程可追溯</em>
+              </div>
+            </li>
+            <li>
+              <span class="feat-icon"><i class="el-icon-cpu"></i></span>
+              <div class="feat-text">
+                <strong>产线设备实时物联</strong>
+                <em>设备状态与产线数据实时接入</em>
+              </div>
+            </li>
+            <li>
+              <span class="feat-icon"><i class="el-icon-data-analysis"></i></span>
+              <div class="feat-text">
+                <strong>缺陷智能检测分析</strong>
+                <em>AI 视觉识别缺陷并智能分级</em>
+              </div>
+            </li>
+          </ul>
 
-        <div class="brand-foot">V1.2.0 · 工业互联网示范平台</div>
-      </div>
+          <div class="brand-foot">
+            <span class="ver-pill">V1.2.0</span>
+            <span class="ver-text">工业互联网示范平台</span>
+          </div>
+        </aside>
 
-      <!-- 右侧登录表单 -->
-      <div class="form-side">
-        <div class="form-head">
-          <h2>欢迎登录</h2>
-          <p>请输入账号与密码进入系统</p>
-        </div>
+        <!-- 右侧登录表单 -->
+        <section class="form-side">
+          <div class="form-head">
+            <span class="form-badge"><i class="el-icon-lock"></i>安全登录</span>
+            <h2>欢迎登录</h2>
+            <p>请输入账号与密码进入系统</p>
+          </div>
 
-        <el-form :model="user" :rules="rules" ref="loginRef" class="login-form">
-          <el-form-item prop="account">
-            <el-input
-              prefix-icon="el-icon-user"
-              placeholder="请输入账号"
-              v-model="user.account"
-              class="login-input"
-            ></el-input>
-          </el-form-item>
-
-          <el-form-item prop="pwd">
-            <el-input
-              prefix-icon="el-icon-lock"
-              show-password
-              placeholder="请输入密码"
-              v-model="user.pwd"
-              class="login-input"
-              @keyup.enter.native="login"
-            ></el-input>
-          </el-form-item>
-
-          <el-form-item prop="code">
-            <div class="code-row">
+          <el-form
+            :model="user"
+            :rules="rules"
+            ref="loginRef"
+            label-position="top"
+            class="login-form"
+            @submit.native.prevent
+          >
+            <el-form-item label="账号" prop="account">
               <el-input
-                placeholder="请输入验证码"
-                prefix-icon="el-icon-circle-check"
-                v-model="user.code"
-                class="login-input code-input"
+                prefix-icon="el-icon-user"
+                placeholder="请输入账号"
+                v-model="user.account"
+                class="login-input"
                 @keyup.enter.native="login"
               ></el-input>
-              <div class="code-box">
-                <valid-code @update:value="getCode" />
+            </el-form-item>
+
+            <el-form-item label="密码" prop="pwd">
+              <el-input
+                prefix-icon="el-icon-lock"
+                show-password
+                placeholder="请输入密码"
+                v-model="user.pwd"
+                class="login-input"
+                @keyup.enter.native="login"
+              ></el-input>
+            </el-form-item>
+
+            <el-form-item label="验证码" prop="code">
+              <div class="code-row">
+                <el-input
+                  placeholder="请输入验证码"
+                  prefix-icon="el-icon-circle-check"
+                  v-model="user.code"
+                  class="login-input code-input"
+                  @keyup.enter.native="login"
+                ></el-input>
+                <div class="code-box" title="点击刷新验证码">
+                  <valid-code @update:value="getCode" />
+                </div>
               </div>
+            </el-form-item>
+
+            <div class="form-meta">
+              <el-checkbox v-model="remember" class="remember">记住账号</el-checkbox>
+              <span class="forget-password" @click="handleForgetPass">忘记密码？</span>
             </div>
-          </el-form-item>
 
-          <el-button
-            type="primary"
-            class="login-btn"
-            :loading="loading"
-            @click="login"
-          >{{ loading ? '登录中...' : '登 录' }}</el-button>
+            <el-button
+              type="primary"
+              class="login-btn"
+              :loading="loading"
+              @click="login"
+            >{{ loading ? '登录中...' : '登 录' }}</el-button>
 
-          <div class="form-foot">
-            <span class="forget-password" @click="handleForgetPass">忘记密码？</span>
-          </div>
-        </el-form>
+            <div class="form-tip">
+              <i class="el-icon-warning-outline"></i>
+              <span>本系统仅供授权人员使用，登录操作将被记录</span>
+            </div>
+          </el-form>
+        </section>
       </div>
-    </div>
 
-    <p class="page-foot">© 2026 链证溯源 · 质驭精工系统</p>
+      <p class="page-foot">© 2026 链证溯源 · 质驭精工系统</p>
+    </div>
 
     <el-dialog
       title="忘记密码"
@@ -108,6 +155,10 @@
 <script>
 import ValidCode from "@/components/ValidCode.vue";
 import axios from "axios";
+import panelBg from "@/assets/login-industrial-panel.jpg";
+import pageBg from "@/assets/login-industrial-bg.jpg";
+
+const REMEMBER_KEY = 'login_remember_account';
 
 export default {
   name: "Login",
@@ -128,6 +179,9 @@ export default {
 
     return {
       loading: false,
+      remember: false,
+      panelBg,
+      pageBg,
       forgetUserForm: {},
       forgetPassDialogVis: false,
       code: '',
@@ -154,6 +208,11 @@ export default {
     }
   },
   mounted() {
+    const savedAccount = localStorage.getItem(REMEMBER_KEY)
+    if (savedAccount) {
+      this.user.account = savedAccount
+      this.remember = true
+    }
     localStorage.setItem('useradmin1', JSON.stringify(this.user))
   },
   methods: {
@@ -175,6 +234,11 @@ export default {
           axios.post('api/login/in', { account: account, pwd: pwd })
             .then(res => {
               if (res.data.code === 200) {
+                if (this.remember) {
+                  localStorage.setItem(REMEMBER_KEY, account)
+                } else {
+                  localStorage.removeItem(REMEMBER_KEY)
+                }
                 localStorage.setItem('useradmin1', JSON.stringify(this.user))
                 localStorage.setItem("useradmin", JSON.stringify(res.data.data))
                 this.$message.success('登录成功')
@@ -205,12 +269,17 @@ export default {
   position: relative;
   min-height: 100vh;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: #0b1220;
-  overflow: hidden;
+  box-sizing: border-box;
+  padding: 24px;
+  background: radial-gradient(1200px 720px at 50% 0%, #12213f 0%, #0b1220 55%, #070c18 100%);
+  overflow: hidden auto;
   font-family: 'Microsoft YaHei', 'Segoe UI', sans-serif;
+}
+
+.login-page *,
+.login-page *::before,
+.login-page *::after {
+  box-sizing: border-box;
 }
 
 /* ============ 背景装饰 ============ */
@@ -218,150 +287,280 @@ export default {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  overflow: hidden;
+}
+
+/* 工业场景背景图（清晰版，仅轻微压暗） */
+.bg-photo {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 1;
 }
 
 .grid-overlay {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
+    linear-gradient(rgba(56, 189, 248, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.07) 1px, transparent 1px);
   background-size: 44px 44px;
-  mask-image: radial-gradient(circle at 50% 45%, #000 30%, transparent 78%);
-  -webkit-mask-image: radial-gradient(circle at 50% 45%, #000 30%, transparent 78%);
+  mask-image: radial-gradient(circle at 50% 42%, #000 28%, transparent 76%);
+  -webkit-mask-image: radial-gradient(circle at 50% 42%, #000 28%, transparent 76%);
 }
 
 .glow {
   position: absolute;
   border-radius: 50%;
-  filter: blur(90px);
+  filter: blur(100px);
   opacity: 0.5;
 }
 
 .glow-a {
-  width: 520px;
-  height: 520px;
-  top: -160px;
-  left: -120px;
+  width: 560px;
+  height: 560px;
+  top: -200px;
+  left: -140px;
   background: #2563eb;
+  opacity: 0.2;
 }
 
 .glow-b {
-  width: 460px;
-  height: 460px;
-  bottom: -180px;
-  right: -100px;
+  width: 480px;
+  height: 480px;
+  bottom: -200px;
+  right: -120px;
   background: #0ea5e9;
+  opacity: 0.18;
 }
 
-/* ============ 登录卡片 ============ */
-.login-card {
+.glow-c {
+  width: 620px;
+  height: 300px;
+  top: 42%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(79, 70, 229, 0.5);
+  opacity: 0.14;
+}
+
+/* ============ 卡片容器 ============ */
+.login-shell {
   position: relative;
   z-index: 1;
+  margin: auto;
   display: flex;
-  width: 960px;
-  max-width: calc(100vw - 48px);
-  min-height: 560px;
-  border-radius: 20px;
-  overflow: hidden;
-  background: #ffffff;
-  box-shadow: 0 30px 70px rgba(2, 8, 23, 0.55);
-  animation: card-in 0.5s ease;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
 }
 
-/* 左侧品牌 */
+.login-card {
+  position: relative;
+  display: flex;
+  width: 1000px;
+  max-width: 100%;
+  border-radius: 24px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 1px rgba(148, 163, 184, 0.14),
+    0 44px 90px -24px rgba(2, 8, 23, 0.8),
+    0 18px 40px -20px rgba(2, 8, 23, 0.6);
+  animation: card-in 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ============ 左侧品牌 ============ */
 .brand-side {
-  width: 420px;
+  position: relative;
+  width: 440px;
   flex-shrink: 0;
-  padding: 52px 44px;
+  padding: 48px 44px 40px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 32px;
   color: #ffffff;
   background:
-    radial-gradient(circle at 85% 12%, rgba(56, 189, 248, 0.35) 0%, transparent 46%),
-    linear-gradient(160deg, #1d4ed8 0%, #0f172a 86%);
+    radial-gradient(120% 90% at 100% 0%, rgba(56, 189, 248, 0.32) 0%, transparent 55%),
+    radial-gradient(90% 70% at 0% 100%, rgba(37, 99, 235, 0.5) 0%, transparent 62%),
+    linear-gradient(155deg, #1d4ed8 0%, #172554 56%, #0f172a 100%);
+  overflow: hidden;
+}
+
+.brand-photo {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* 图片上方蓝色遮罩：上方更重（保证标题可读），下方更轻（露出 AGV 小车） */
+.brand-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(56, 189, 248, 0.18) 0%, transparent 55%),
+    linear-gradient(180deg, rgba(29, 78, 216, 0.54) 0%, rgba(23, 37, 84, 0.42) 50%, rgba(15, 23, 42, 0.3) 100%);
+}
+
+.brand-top {
+  position: relative;
+  z-index: 1;
 }
 
 .brand-logo {
-  width: 56px;
-  height: 56px;
-  border-radius: 14px;
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  font-size: 28px;
-  margin-bottom: 28px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.08));
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 12px 26px -10px rgba(2, 8, 23, 0.6);
+  margin-bottom: 26px;
+}
+
+.brand-logo svg {
+  width: 30px;
+  height: 30px;
+  color: #ffffff;
 }
 
 .brand-title {
   margin: 0;
-  font-size: 32px;
+  font-size: 34px;
   font-weight: 800;
-  letter-spacing: 1px;
+  letter-spacing: 1.5px;
+  line-height: 1.2;
 }
 
 .brand-sub {
-  margin: 12px 0 0;
+  margin: 14px 0 0;
+  padding-left: 12px;
+  border-left: 2px solid rgba(56, 189, 248, 0.85);
   font-size: 14px;
-  line-height: 1.7;
-  color: rgba(255, 255, 255, 0.78);
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .brand-features {
+  position: relative;
+  z-index: 1;
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .brand-features li {
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 14.5px;
-  color: rgba(255, 255, 255, 0.9);
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: transform 0.25s ease, background-color 0.25s ease;
 }
 
-.brand-features i {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
+.brand-features li:hover {
+  background: rgba(255, 255, 255, 0.14);
+  transform: translateX(4px);
+}
+
+.feat-icon {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 11px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.14);
-  font-size: 16px;
+  font-size: 18px;
+  color: #ffffff;
+  background: linear-gradient(145deg, rgba(56, 189, 248, 0.4), rgba(37, 99, 235, 0.4));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.feat-text strong {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: #ffffff;
+}
+
+.feat-text em {
+  display: block;
+  margin-top: 3px;
+  font-style: normal;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.62);
 }
 
 .brand-foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.ver-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.92);
+  font-weight: 600;
   letter-spacing: 0.5px;
 }
 
-/* 右侧表单 */
+/* ============ 右侧表单 ============ */
 .form-side {
   flex: 1;
   min-width: 0;
-  padding: 56px 60px;
+  padding: 46px 52px;
   display: flex;
   flex-direction: column;
   justify-content: center;
+  background:
+    radial-gradient(560px 280px at 100% 0%, rgba(37, 99, 235, 0.07), transparent 70%),
+    #ffffff;
 }
 
 .form-head {
-  margin-bottom: 34px;
+  margin-bottom: 22px;
+}
+
+.form-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 12px;
+  margin-bottom: 14px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.08);
+  color: #2563eb;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .form-head h2 {
   margin: 0;
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 800;
+  letter-spacing: 0.5px;
   color: #0f172a;
 }
 
@@ -376,29 +575,41 @@ export default {
 }
 
 .login-form .el-form-item {
-  margin-bottom: 20px;
+  margin-bottom: 18px;
+}
+
+.login-form ::v-deep .el-form-item__label {
+  padding: 0 0 6px;
+  line-height: 1.4;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
 }
 
 .login-input ::v-deep .el-input__inner {
-  height: 46px;
-  line-height: 46px;
-  border-radius: 10px;
+  height: 48px;
+  line-height: 48px;
+  border-radius: 12px;
   border: 1px solid #e2e8f0;
   background: #f8fafc;
-  padding-left: 42px;
+  padding-left: 44px;
   font-size: 14px;
   color: #0f172a;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.login-input ::v-deep .el-input__inner:hover {
+  border-color: #cbd5e1;
 }
 
 .login-input ::v-deep .el-input__inner:focus {
   background: #ffffff;
   border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
 }
 
 .login-input ::v-deep .el-input__prefix {
-  left: 14px;
+  left: 16px;
   display: flex;
   align-items: center;
   color: #94a3b8;
@@ -413,7 +624,7 @@ export default {
 /* 验证码 */
 .code-row {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 12px;
 }
 
@@ -423,64 +634,152 @@ export default {
 }
 
 .code-box {
+  width: 132px;
   flex-shrink: 0;
-  height: 46px;
+  height: 48px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: linear-gradient(145deg, #f8fafc 0%, #eef2f7 100%);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.code-box:hover {
+  border-color: #93c5fd;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.08);
+}
+
+.code-box ::v-deep .valid-code-container {
+  height: 100%;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.code-box ::v-deep .valid-code-container:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.code-row .code-box ::v-deep .valid-code-container::after {
+  display: none;
+}
+
+.code-box ::v-deep .valid-code-wrapper {
+  padding: 0;
+}
+
+.code-box ::v-deep .code-char {
+  font-size: 24px !important;
+  letter-spacing: 2px;
+}
+
+/* 记住账号 / 忘记密码 */
+.form-meta {
   display: flex;
   align-items: center;
-  padding: 0 6px;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background: #f8fafc;
-  overflow: hidden;
+  justify-content: space-between;
+  margin: 2px 0 18px;
+}
+
+.remember ::v-deep .el-checkbox__label {
+  font-size: 13.5px;
+  color: #475569;
+}
+
+.remember ::v-deep .el-checkbox__input.is-checked .el-checkbox__inner,
+.remember ::v-deep .el-checkbox__input.is-indeterminate .el-checkbox__inner {
+  background-color: #2563eb;
+  border-color: #2563eb;
+}
+
+.remember ::v-deep .el-checkbox__input.is-checked + .el-checkbox__label {
+  color: #2563eb;
+}
+
+.forget-password {
+  font-size: 13.5px;
+  color: #2563eb;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.forget-password:hover {
+  color: #1d4ed8;
+  text-decoration: underline;
 }
 
 /* 登录按钮 */
 .login-btn {
+  position: relative;
   width: 100%;
-  height: 48px;
-  margin-top: 6px;
+  height: 50px;
   border: none;
   border-radius: 12px;
   font-size: 16px;
   font-weight: 700;
-  letter-spacing: 2px;
+  letter-spacing: 4px;
   color: #ffffff;
-  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.32);
-  transition: all 0.25s ease;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 55%, #1d4ed8 100%);
+  box-shadow: 0 12px 26px -10px rgba(37, 99, 235, 0.7);
+  overflow: hidden;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.login-btn::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.6s ease;
 }
 
 .login-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 26px rgba(37, 99, 235, 0.42);
+  box-shadow: 0 16px 30px -10px rgba(37, 99, 235, 0.8);
+}
+
+.login-btn:hover::after {
+  left: 150%;
 }
 
 .login-btn:active {
   transform: translateY(0);
 }
 
-.form-foot {
-  margin-top: 18px;
-  text-align: center;
+.login-btn.is-loading::after {
+  display: none;
 }
 
-.forget-password {
-  font-size: 13.5px;
-  color: #64748b;
-  cursor: pointer;
-  transition: color 0.2s ease;
+.form-tip {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #94a3b8;
 }
 
-.forget-password:hover {
-  color: #2563eb;
+.form-tip i {
+  font-size: 14px;
+  color: #cbd5e1;
 }
 
 .page-foot {
-  position: relative;
-  z-index: 1;
   margin: 26px 0 0;
   font-size: 12px;
+  letter-spacing: 0.5px;
   color: rgba(255, 255, 255, 0.42);
+  text-align: center;
 }
 
 /* 忘记密码弹窗 */
@@ -524,24 +823,58 @@ export default {
 }
 
 /* 响应式 */
-@media (max-width: 900px) {
+@media (max-width: 980px) {
   .login-card {
     flex-direction: column;
-    min-height: 0;
+    width: 520px;
   }
 
   .brand-side {
     width: 100%;
     padding: 32px 28px;
-    gap: 20px;
+    gap: 22px;
   }
 
-  .brand-features {
-    display: none;
+  .brand-title {
+    font-size: 28px;
   }
 
   .form-side {
     padding: 36px 28px;
+  }
+}
+
+@media (max-width: 520px) {
+  .login-page {
+    padding: 20px 14px;
+  }
+
+  .login-card {
+    border-radius: 18px;
+  }
+
+  .brand-side {
+    padding: 26px 22px;
+  }
+
+  .brand-title {
+    font-size: 24px;
+  }
+
+  .feat-text em {
+    display: none;
+  }
+
+  .form-side {
+    padding: 28px 22px;
+  }
+
+  .form-head h2 {
+    font-size: 25px;
+  }
+
+  .code-box {
+    width: 108px;
   }
 }
 </style>
