@@ -79,11 +79,12 @@ chain:
     group-id: 1
     cert-path: chain/private-chain/conf
     hex-private-key: abce280926debccedf8d7b6555b26353573e4cbfa11b4b23fc2cdca9559ddd49
-    # 原 properties 中同名 key 出现两组，后一组覆盖前一组，这里取后一组
+    # 地址来源：最新私有链工程 application.properties（同名 key 出现两组，后一组覆盖前一组，这里取后一组）
+    # 2026-12-17 更新：workshop-three 随最新链重新部署，地址由 0x97b4e905d36ad9fe463de78c60574d2d773756de 改为下列地址
     contract:
       workshop-one: "0xee7bb7925eb173b437d1dff07a5992805d28b191"
       workshop-two: "0xfa121d87f89947a8eba84fad42405ba1f634a3cf"
-      workshop-three: "0x97b4e905d36ad9fe463de78c60574d2d773756de"
+      workshop-three: "0x122b0fde35cc1d0b89721b35ea1e7cd89757ee9a"
       workshop-four: "0xdda0514583a8009b4cfefdcf8d93a42c5b678460"
       raw-material: "0x8211416c2c3864d6d4bf6abb6b6f6c43076c9fa9"
       video-hash: "0x02b4bae384ef091697bd154dff6565264d738d21"
@@ -99,8 +100,10 @@ chain:
     group-id: 1
     cert-path: chain/consortium-chain/conf
     hex-private-key: 133c66ebc2e128e76a57f18da71e26688553e5f5a9a33ec452dd812570dac87f
+    # 地址来源：最新联盟链工程 application.properties
+    # 2026-12-17 更新：workshop-four 随最新链重新部署，地址由 0xf3bf36aea5f26270d8f78be71d963e41f362be2d 改为下列地址
     contract:
-      workshop-four: "0xf3bf36aea5f26270d8f78be71d963e41f362be2d"
+      workshop-four: "0xf5eaeaa776bd097116679d5a018ee4eb562e677b"
       raw-material: "0x8592d4ed48cb19aaf891c746840736d7d5cb8ace"
 
 # 硬件设备通信配置（原 qkl 后端）
