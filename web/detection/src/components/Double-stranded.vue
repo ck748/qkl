@@ -16,7 +16,7 @@
               </div>
               <div class="chain-content">
                 <span class="chain-name">私有链</span>
-                <span class="chain-desc">三群组八节点</span>
+                <span class="chain-desc">{{ chainSummary('private') }}</span>
               </div>
             </div>
             <div class="chain-item">
@@ -26,7 +26,7 @@
               </div>
               <div class="chain-content">
                 <span class="chain-name">联盟链</span>
-                <span class="chain-desc">单群组四节点</span>
+                <span class="chain-desc">{{ chainSummary('consortium') }}</span>
               </div>
             </div>
           </div>
@@ -139,16 +139,35 @@
         </div>
       </div>
       <div class="info-content">
-        <el-table :data="blockchainData" style="width: 100%" stripe>
-          <el-table-column prop="chainPath" label="链路径" />
-          <el-table-column prop="chainType" label="链类型" />
-          <el-table-column prop="blockHeight" label="区块高度" />
-          <el-table-column label="资源详情">
+        <el-table :data="chainRows" style="width: 100%" stripe empty-text="正在读取链节点数据...">
+          <el-table-column prop="chainLabel" label="链名称" width="120" />
+          <el-table-column label="群组" width="100">
+            <template #default="scope">
+              <span>group{{ scope.row.groupId }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="chainType" label="链类型" width="170" />
+          <el-table-column prop="peers" label="节点地址" width="180" />
+          <el-table-column label="区块高度" width="130">
+            <template #default="scope">
+              <span v-if="scope.row.blockNumber !== null">{{ scope.row.blockNumber }}</span>
+              <span v-else class="chain-error">读取失败</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="状态" width="110">
+            <template #default="scope">
+              <el-tag size="mini" :type="scope.row.available ? 'success' : 'danger'">
+                {{ scope.row.available ? '正常' : '不可达' }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="详情">
             <template #default="scope">
               <el-button type="text" @click="viewDetails(scope.row)">详情</el-button>
             </template>
           </el-table-column>
         </el-table>
+        <div v-if="loadError" class="chain-load-error">{{ loadError }}</div>
       </div>
     </div>
 
@@ -185,42 +204,127 @@
         </table>
       </div>
     </div>
+    <!-- 链详情 -->
+    <el-dialog :visible.sync="detailVisible" title="链详情" width="520px">
+      <table class="info-table" v-if="detailRow">
+        <tr>
+          <td class="label">链名称:</td>
+          <td class="value">{{ detailRow.chainLabel }}</td>
+        </tr>
+        <tr>
+          <td class="label">群组:</td>
+          <td class="value">group{{ detailRow.groupId }}</td>
+        </tr>
+        <tr>
+          <td class="label">链类型:</td>
+          <td class="value">{{ detailRow.chainType }}</td>
+        </tr>
+        <tr>
+          <td class="label">节点地址:</td>
+          <td class="value">{{ detailRow.peers }}</td>
+        </tr>
+        <tr>
+          <td class="label">区块高度:</td>
+          <td class="value">{{ detailRow.blockNumber === null ? '读取失败' : detailRow.blockNumber }}</td>
+        </tr>
+        <tr>
+          <td class="label">链节点数:</td>
+          <td class="value">{{ detailRow.nodeCount }}</td>
+        </tr>
+        <tr>
+          <td class="label">数据来源:</td>
+          <td class="value">链节点实时查询（{{ detailRow.peers }}）</td>
+        </tr>
+      </table>
+    </el-dialog>
   </div>
 </template>
 
 <script>
+import axios from 'axios';
+
 export default {
   name: 'BlockchainDashboard',
   data() {
     return {
-      blockchainData: [
-        {
-          chainPath: 'payment.boos-group1',
-          chainType: 'BOOS2.0',
-          blockHeight: 62
-        },
-        {
-          chainPath: 'payment.boos-group2',
-          chainType: 'BOOS2.0',
-          blockHeight: 85
-        },
-        {
-          chainPath: 'payment.fabric-mychannel',
-          chainType: 'Fabric1.4',
-          blockHeight: 34
-        },
-        {
-          chainPath: 'newment.boos-cnn',
-          chainType: 'GAL BOOS5.0',
-          blockHeight: 5
+      chainData: {
+        private: null,
+        consortium: null
+      },
+      loadError: '',
+      detailVisible: false,
+      detailRow: null,
+      pollTimer: null
+    }
+  },
+  computed: {
+    // 表格行：每条链的每个群组一行，数值全部来自 /api/chain/groups
+    chainRows() {
+      const rows = [];
+      ['private', 'consortium'].forEach(key => {
+        const chain = this.chainData[key];
+        if (!chain) {
+          return;
         }
-      ]
+        (chain.groups || []).forEach(group => {
+          rows.push({
+            chainKey: key,
+            chainLabel: chain.label,
+            groupId: group.groupId,
+            chainType: chain.version || '-',
+            peers: chain.peers,
+            nodeCount: chain.nodeCount,
+            blockNumber: group.blockNumber,
+            available: chain.available && group.blockNumber !== null,
+            error: group.error || chain.error || ''
+          });
+        });
+      });
+      return rows;
+    }
+  },
+  mounted() {
+    this.loadChains();
+    this.pollTimer = setInterval(() => {
+      this.loadChains();
+    }, 5000);
+  },
+  beforeDestroy() {
+    if (this.pollTimer) {
+      clearInterval(this.pollTimer);
     }
   },
   methods: {
+    loadChains() {
+      axios.get('/api/chain/groups')
+        .then(response => {
+          if (response.data && response.data.code === 200) {
+            const data = response.data.data || {};
+            this.chainData = {
+              private: data.private || null,
+              consortium: data.consortium || null
+            };
+            this.loadError = '';
+          } else {
+            this.loadError = (response.data && response.data.message) || '读取链信息失败';
+          }
+        })
+        .catch(() => {
+          this.loadError = '读取链信息失败：后端接口不可达';
+        });
+    },
+    // 顶部卡片：真实群组数与节点数
+    chainSummary(key) {
+      const chain = this.chainData[key];
+      if (!chain || !chain.available) {
+        return '节点不可达';
+      }
+      const groupCount = (chain.groups || []).length;
+      return groupCount + ' 个群组 · ' + chain.nodeCount + ' 个节点';
+    },
     viewDetails(row) {
-      console.log('查看详情:', row);
-      // 这里可以添加查看详情的逻辑
+      this.detailRow = row;
+      this.detailVisible = true;
     }
   }
 }
@@ -664,4 +768,14 @@ export default {
     font-size: 11px;
   }
 }
+.chain-error {
+  color: #f56c6c;
+}
+
+.chain-load-error {
+  margin-top: 10px;
+  color: #f56c6c;
+  font-size: 13px;
+}
+
 </style>

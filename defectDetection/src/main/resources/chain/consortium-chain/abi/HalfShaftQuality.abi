@@ -1,0 +1,228 @@
+[
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "string",
+        "name": "sn",
+        "type": "string"
+      },
+      {
+        "indexed": false,
+        "internalType": "bytes32",
+        "name": "privateChainHash",
+        "type": "bytes32"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "privateBlockNumber",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "string",
+        "name": "inspectionTime",
+        "type": "string"
+      }
+    ],
+    "name": "QualifiedShaftSynced",
+    "type": "event"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "sn",
+        "type": "string"
+      }
+    ],
+    "name": "getQualityRecord",
+    "outputs": [
+      {
+        "components": [
+          {
+            "internalType": "string",
+            "name": "sn",
+            "type": "string"
+          },
+          {
+            "internalType": "string",
+            "name": "qualityResult",
+            "type": "string"
+          },
+          {
+            "internalType": "uint256",
+            "name": "defectCount",
+            "type": "uint256"
+          },
+          {
+            "internalType": "string",
+            "name": "inspectionTime",
+            "type": "string"
+          },
+          {
+            "internalType": "string",
+            "name": "inspector",
+            "type": "string"
+          },
+          {
+            "internalType": "string",
+            "name": "imageName",
+            "type": "string"
+          },
+          {
+            "internalType": "string",
+            "name": "imageSha256",
+            "type": "string"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "privateChainHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "string",
+            "name": "privateTxHash",
+            "type": "string"
+          },
+          {
+            "internalType": "uint256",
+            "name": "privateBlockNumber",
+            "type": "uint256"
+          },
+          {
+            "internalType": "address",
+            "name": "syncer",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "syncTime",
+            "type": "uint256"
+          },
+          {
+            "internalType": "bool",
+            "name": "exists",
+            "type": "bool"
+          }
+        ],
+        "internalType": "struct HalfShaftQuality.QualityRecord",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "index",
+        "type": "uint256"
+      }
+    ],
+    "name": "getSnByIndex",
+    "outputs": [
+      {
+        "internalType": "string",
+        "name": "",
+        "type": "string"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "getTotalSynced",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "sn",
+        "type": "string"
+      }
+    ],
+    "name": "hasRecord",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "string",
+        "name": "sn",
+        "type": "string"
+      },
+      {
+        "internalType": "string",
+        "name": "qualityResult",
+        "type": "string"
+      },
+      {
+        "internalType": "uint256",
+        "name": "defectCount",
+        "type": "uint256"
+      },
+      {
+        "internalType": "string",
+        "name": "inspectionTime",
+        "type": "string"
+      },
+      {
+        "internalType": "string",
+        "name": "inspector",
+        "type": "string"
+      },
+      {
+        "internalType": "string",
+        "name": "imageName",
+        "type": "string"
+      },
+      {
+        "internalType": "string",
+        "name": "imageSha256",
+        "type": "string"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "privateChainHash",
+        "type": "bytes32"
+      },
+      {
+        "internalType": "string",
+        "name": "privateTxHash",
+        "type": "string"
+      },
+      {
+        "internalType": "uint256",
+        "name": "privateBlockNumber",
+        "type": "uint256"
+      }
+    ],
+    "name": "recordQualifiedShaft",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  }
+]
