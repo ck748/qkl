@@ -199,18 +199,24 @@
                 <span>{{ formatTime(selectedBlock.timestamp) }}</span>
               </div>
               <div class="detail-item">
-                <label>上链产品</label>
-                <span class="product-value">{{ selectedBlock.productId }}</span>
+                <label>交易数</label>
+                <span class="product-value">{{ selectedBlock.txCount }}</span>
               </div>
             </div>
             
             <div class="block-data">
-              <label>区块数据</label>
-              <div class="data-content">
-                <div class="data-item" v-for="(value, key) in selectedBlock.data" :key="key">
-                  <span class="data-key">{{ dataLabels[key] || key }}：</span>
-                  <span class="data-value">{{ value }}</span>
+              <label>链上交易（ABI 解码）</label>
+              <div class="data-content" v-if="selectedBlock.transactions && selectedBlock.transactions.length">
+                <div class="data-item" v-for="(tx, ti) in selectedBlock.transactions" :key="tx.hash || ti">
+                  <span class="data-key">#{{ ti + 1 }} {{ tx.contract ? tx.contract + '.' : '' }}{{ tx.method || '未知方法' }}</span>
+                  <span class="data-value">
+                    <span v-for="p in (tx.params || [])" :key="p.name" class="tx-param">{{ p.name }}={{ p.value }}</span>
+                    <span v-if="!tx.params || !tx.params.length">{{ (tx.hash || '').slice(0, 18) }}...</span>
+                  </span>
                 </div>
+              </div>
+              <div class="data-content" v-else>
+                <div class="data-item"><span class="data-value">{{ selectedBlock.transactions ? '该区块无交易' : '交易详情加载中...' }}</span></div>
               </div>
             </div>
           </div>
@@ -371,7 +377,7 @@
         <div class="system-status">
           <div class="status-item">
             <span class="status-dot online"></span>
-            <span>区块链网络: <strong>运行中</strong></span>
+            <span>区块链网络: <strong>{{ networkStatus }}</strong></span>
           </div>
           <div class="status-item">
             <span class="status-dot sync"></span>
@@ -390,7 +396,7 @@
         <div class="data-info">
           <span class="info-item">区块高度: <strong>#{{ formatNumber(blockchainStats.totalBlocks) }}</strong></span>
           <span class="info-item">出块时间: <strong>{{ blockchainStats.blockTime }}</strong></span>
-          <span class="info-item">数据完整率: <strong>{{ blockchainStats.dataIntegrity }}</strong></span>
+          <span class="info-item">交易成功率: <strong>{{ blockchainStats.dataIntegrity }}</strong></span>
         </div>
       </div>
     </footer>
@@ -411,6 +417,7 @@
 
 <script>
 import * as echarts from 'echarts';
+import axios from 'axios';
 
 export default {
   name: 'BlockchainDashboard',
@@ -431,42 +438,47 @@ export default {
       stats: [
         {
           icon: '⛓️',
-          value: '18,472',
+          value: '--',
           label: '区块总数',
-          trend: '↑ 12个/小时',
+          trend: '加载中',
           trendClass: 'trend-up'
         },
         {
           icon: '📦',
-          value: '1,248',
+          value: '--',
           label: '今日上链',
-          trend: '↑ 86件',
+          trend: '加载中',
           trendClass: 'trend-up'
         },
         {
           icon: '⚡',
-          value: '3.2s',
+          value: '--',
           label: '平均出块',
-          trend: '↓ 0.2s',
+          trend: '加载中',
           trendClass: 'trend-down'
         },
         {
           icon: '🔗',
-          value: '99.98%',
-          label: '数据完整率',
-          trend: '保持稳定',
+          value: '--',
+          label: '交易成功率',
+          trend: '加载中',
           trendClass: 'trend-stable'
         }
       ],
       
       // 区块链统计数据
       blockchainStats: {
-        totalBlocks: 18472,
-        todayTransactions: 1228,
-        activeNodes: 12,
-        blockTime: '3.2s',
-        dataIntegrity: '99.98%'
+        totalBlocks: 0,
+        todayTransactions: 0,
+        activeNodes: 0,
+        blockTime: '--',
+        dataIntegrity: '--'
       },
+      
+      // 链连接状态与轮询计数（真实接口返回）
+      networkStatus: '连接中',
+      chainAvailable: { private: false, consortium: false },
+      pollTick: 0,
       
       // 查询相关
       queryId: '',
@@ -486,19 +498,6 @@ export default {
       // 示例产品ID - 改为SN-数字数字-数字数字格式
       examples: ['SN-45-23', 'SN-92-72', 'SN-67-34', 'SN-81-56'],
       
-      // 数据标签映射
-      dataLabels: {
-        product: '产品名称',
-        type: '产品型号',
-        specification: '规格',
-        material: '材料',
-        process: '工序',
-        quality: '质量等级',
-        temperature: '处理温度',
-        pressure: '处理压力',
-        duration: '处理时长'
-      },
-      
       // 两条链的区块数据
       chain1Blocks: [],
       chain2Blocks: [],
@@ -515,387 +514,19 @@ export default {
       messageTimer: null,
       chartUpdateTimer: null,
       
-      // 当前区块高度
-      currentBlockHeight: 18472,
-      allianceChainHeight: 8500, // 联盟链区块高度
-      
-      // 产品型号选项
-      productTypes: [
-        '全浮式半轴130系列',
-        '轮减式半轴153系列',
-        '商用车全浮457系列',
-        '乘用车半轴485/440系列',
-        '乘用车半轴140/145系列'
-      ],
-      
-      // 产品ID生成函数
-      generateProductId: function() {
-        const num1 = Math.floor(Math.random() * 90) + 10; // 10-99
-        const num2 = Math.floor(Math.random() * 90) + 10; // 10-99
-        return `SN-${num1}-${num2}`;
-      },
-      
-      // 溯源结果模板
-      traceTemplates: [
-        {
-          id: 'template-1',
-          productId: 'SN-45-23',
-          batch: 'BATCH-1220',
-          productionStatus: '已完成',
-          productionStatusClass: 'success',
-          quality: 'A+',
-          qualityClass: 'excellent',
-          traceStatus: '完整溯源',
-          statusClass: 'complete',
-          updateTime: '',
-          steps: [
-            {
-              stage: '原料入库',
-              icon: '📥',
-              time: '2023-12-15 08:30',
-              description: '40Cr钢材入库，批次号：MC202312001，检验合格，材料规格符合要求',
-              operator: '张工',
-              equipment: '行车-001'
-            },
-            {
-              stage: '切割下料',
-              icon: '✂️',
-              time: '2023-12-15 09:15',
-              description: '精密切割，尺寸控制±0.1mm，表面光滑无毛刺，切割面平整',
-              operator: '李工',
-              equipment: '数控切割机-002'
-            },
-            {
-              stage: '压花键',
-              icon: '⚙️',
-              time: '2023-12-15 10:30',
-              description: '花键压制，精度控制±0.02mm，齿形完整清晰，尺寸精度达标',
-              operator: '王工',
-              equipment: '压力机-003'
-            },
-            {
-              stage: '热处理',
-              icon: '🔥',
-              time: '2023-12-15 14:00',
-              description: '调质处理，硬度HRC28-32，组织均匀，达到技术要求',
-              operator: '赵工',
-              equipment: '热处理炉-004'
-            },
-            {
-              stage: '精加工',
-              icon: '⚡',
-              time: '2023-12-15 15:45',
-              description: '数控精车，表面粗糙度Ra0.8，尺寸精准符合图纸要求',
-              operator: '孙工',
-              equipment: '数控车床-005'
-            },
-            {
-              stage: '探伤检测',
-              icon: '🔍',
-              time: '2023-12-15 16:30',
-              description: '超声波探伤，无缺陷报告，质量达标，合格品入库',
-              operator: '周工',
-              equipment: '探伤仪-006'
-            },
-            {
-              stage: '质检包装',
-              icon: '📦',
-              time: '2023-12-15 17:15',
-              description: '最终质量检验，防锈包装，入库待发',
-              operator: '钱工',
-              equipment: '包装线-007'
-            }
-          ]
-        },
-        {
-          id: 'template-2',
-          productId: 'SN-92-72',
-          batch: 'BATCH-1219',
-          productionStatus: '有缺陷',
-          productionStatusClass: 'warning',
-          quality: 'C',
-          qualityClass: 'poor',
-          traceStatus: '存在异常',
-          statusClass: 'warning',
-          updateTime: '',
-          steps: [
-            {
-              stage: '原料入库',
-              icon: '📥',
-              time: '2023-12-14 09:00',
-              description: '45#钢材入库，检验发现表面有轻微锈蚀，需要除锈处理',
-              operator: '张工',
-              equipment: '行车-001'
-            },
-            {
-              stage: '切割下料',
-              icon: '✂️',
-              time: '2023-12-14 10:15',
-              description: '切割过程中出现轻微偏差，尺寸超差±0.3mm，需要返工',
-              operator: '李工',
-              equipment: '数控切割机-002'
-            },
-            {
-              stage: '压花键',
-              icon: '⚙️',
-              time: '2023-12-14 11:45',
-              description: '花键压制，齿形部分不清晰，需要重新压制',
-              operator: '王工',
-              equipment: '压力机-003'
-            },
-            {
-              stage: '热处理',
-              icon: '🔥',
-              time: '2023-12-14 15:30',
-              description: '调质处理，硬度HRC25-28，略低于技术要求',
-              operator: '赵工',
-              equipment: '热处理炉-004'
-            },
-            {
-              stage: '精加工',
-              icon: '⚡',
-              time: '2023-12-14 16:45',
-              description: '数控精车，表面粗糙度Ra1.6，需要进一步抛光',
-              operator: '孙工',
-              equipment: '数控车床-005'
-            },
-            {
-              stage: '探伤检测',
-              icon: '🔍',
-              time: '2023-12-14 17:30',
-              description: '超声波探伤发现微小裂纹，需要修复处理',
-              operator: '周工',
-              equipment: '探伤仪-006'
-            },
-            {
-              stage: '质检包装',
-              icon: '📦',
-              time: '2023-12-14 18:15',
-              description: '质量检验不合格，标识为缺陷品，隔离存放',
-              operator: '钱工',
-              equipment: '质检台-008'
-            }
-          ]
-        },
-        {
-          id: 'template-3',
-          productId: 'SN-67-34',
-          batch: 'BATCH-1221',
-          productionStatus: '返工中',
-          productionStatusClass: 'processing',
-          quality: 'B',
-          qualityClass: 'good',
-          traceStatus: '部分溯源',
-          statusClass: 'partial',
-          updateTime: '',
-          steps: [
-            {
-              stage: '原料入库',
-              icon: '📥',
-              time: '2023-12-16 08:45',
-              description: '42CrMo钢材入库，批次号：MC202312003，检验合格',
-              operator: '张工',
-              equipment: '行车-001'
-            },
-            {
-              stage: '切割下料',
-              icon: '✂️',
-              time: '2023-12-16 09:30',
-              description: '切割精度达标，尺寸控制良好',
-              operator: '李工',
-              equipment: '数控切割机-002'
-            },
-            {
-              stage: '压花键',
-              icon: '⚙️',
-              time: '2023-12-16 10:45',
-              description: '花键压制质量良好，精度符合要求',
-              operator: '王工',
-              equipment: '压力机-003'
-            },
-            {
-              stage: '热处理',
-              icon: '🔥',
-              time: '2023-12-16 14:30',
-              description: '热处理过程中温度控制偏差，需要重新调整参数',
-              operator: '赵工',
-              equipment: '热处理炉-004'
-            },
-            {
-              stage: '返工处理',
-              icon: '🔧',
-              time: '2023-12-16 15:15',
-              description: '对热处理工序进行返工，调整工艺参数',
-              operator: '赵工',
-              equipment: '热处理炉-004'
-            },
-            {
-              stage: '精加工',
-              icon: '⚡',
-              time: '2023-12-16 16:00',
-              description: '精加工工序待进行，等待返工完成',
-              operator: '孙工',
-              equipment: '数控车床-005'
-            }
-          ]
-        },
-        {
-          id: 'template-4',
-          productId: 'SN-81-56',
-          batch: 'BATCH-1222',
-          productionStatus: '待检验',
-          productionStatusClass: 'pending',
-          quality: '待定',
-          qualityClass: 'pending',
-          traceStatus: '进行中',
-          statusClass: 'processing',
-          updateTime: '',
-          steps: [
-            {
-              stage: '原料入库',
-              icon: '📥',
-              time: '2023-12-17 08:30',
-              description: '40Cr钢材入库，批次号：MC202312004，检验合格',
-              operator: '张工',
-              equipment: '行车-001'
-            },
-            {
-              stage: '切割下料',
-              icon: '✂️',
-              time: '2023-12-17 09:45',
-              description: '切割工序完成，尺寸精度符合要求',
-              operator: '李工',
-              equipment: '数控切割机-002'
-            },
-            {
-              stage: '压花键',
-              icon: '⚙️',
-              time: '2023-12-17 11:00',
-              description: '花键压制完成，齿形清晰度良好',
-              operator: '王工',
-              equipment: '压力机-003'
-            },
-            {
-              stage: '热处理',
-              icon: '🔥',
-              time: '2023-12-17 14:15',
-              description: '热处理工序进行中，预计16:00完成',
-              operator: '赵工',
-              equipment: '热处理炉-004'
-            },
-            {
-              stage: '精加工',
-              icon: '⚡',
-              time: '2023-12-17 16:30',
-              description: '精加工工序安排中',
-              operator: '孙工',
-              equipment: '数控车床-005'
-            },
-            {
-              stage: '探伤检测',
-              icon: '🔍',
-              time: '待进行',
-              description: '等待精加工完成后进行探伤检测',
-              operator: '周工',
-              equipment: '探伤仪-006'
-            }
-          ]
-        },
-        {
-          id: 'template-5',
-          productId: 'SN-38-91',
-          batch: 'BATCH-1223',
-          productionStatus: '已发货',
-          productionStatusClass: 'shipped',
-          quality: 'A',
-          qualityClass: 'excellent',
-          traceStatus: '完整溯源',
-          statusClass: 'complete',
-          updateTime: '',
-          steps: [
-            {
-              stage: '原料入库',
-              icon: '📥',
-              time: '2023-12-13 08:15',
-              description: '40Cr钢材入库，批次号：MC202312005，检验优秀',
-              operator: '张工',
-              equipment: '行车-001'
-            },
-            {
-              stage: '切割下料',
-              icon: '✂️',
-              time: '2023-12-13 09:30',
-              description: '精密切割，尺寸控制±0.05mm，表面质量优秀',
-              operator: '李工',
-              equipment: '数控切割机-002'
-            },
-            {
-              stage: '压花键',
-              icon: '⚙️',
-              time: '2023-12-13 11:00',
-              description: '花键压制精度极高，齿形完美清晰',
-              operator: '王工',
-              equipment: '压力机-003'
-            },
-            {
-              stage: '热处理',
-              icon: '🔥',
-              time: '2023-12-13 14:30',
-              description: '调质处理优秀，硬度HRC30-32，组织非常均匀',
-              operator: '赵工',
-              equipment: '热处理炉-004'
-            },
-            {
-              stage: '精加工',
-              icon: '⚡',
-              time: '2023-12-13 16:00',
-              description: '数控精车，表面粗糙度Ra0.4，达到精密级要求',
-              operator: '孙工',
-              equipment: '数控车床-005'
-            },
-            {
-              stage: '探伤检测',
-              icon: '🔍',
-              time: '2023-12-13 17:15',
-              description: '超声波探伤无任何缺陷，质量优秀',
-              operator: '周工',
-              equipment: '探伤仪-006'
-            },
-            {
-              stage: '质检包装',
-              icon: '📦',
-              time: '2023-12-13 18:00',
-              description: '最终检验为A级品，精密包装',
-              operator: '钱工',
-              equipment: '包装线-007'
-            },
-            {
-              stage: '出库发货',
-              icon: '🚚',
-              time: '2023-12-14 09:30',
-              description: '产品已出库，发往客户仓库，物流单号：LD20231214001',
-              operator: '运输部',
-              equipment: '物流系统'
-            }
-          ]
-        }
-      ]
     };
   },
   created() {
-    this.initializeChains();
+    this.fetchOverview();
+    this.fetchBlocks();
+    this.fetchTrend();
   },
   mounted() {
     this.initTime();
     this.initCharts();
     this.initParticles();
-    this.initDataStream();
+    this.startPolling();
     this.loadRecentQueries();
-    
-    // 默认显示第一个区块的详情
-    if (this.chain1Blocks.length > 0) {
-      this.selectedBlock = this.chain1Blocks[0];
-    }
     
     // 窗口大小调整监听
     window.addEventListener('resize', this.handleResize);
@@ -908,187 +539,96 @@ export default {
     window.removeEventListener('resize', this.handleResize);
   },
   methods: {
-    // 初始化双链 - 改为5个区块
-    initializeChains() {
-      const now = Date.now();
-      
-      // 第一条链：私有链 - 改为5个区块
-      this.chain1Blocks = [
-        {
-          number: this.currentBlockHeight,
-          hash: '0x7d3f8a1b4c9e2f6a5d8b0e7c3f9a1b4c8e2d6f5a',
-          productId: this.generateProductId(),
-          timestamp: now - 180000,
-          data: {
-            product: this.generateProductId(),
-            type: this.productTypes[0],
-            specification: 'Φ45×1200mm',
-            material: '40Cr',
-            process: '精车杆',
-            quality: 'A级',
-            temperature: '850℃',
-            pressure: '120MPa',
-            duration: '45min'
-          }
-        },
-        {
-          number: this.currentBlockHeight - 1,
-          hash: '0x6c2e7b0a3d8f1e5c4b9a0f2e3c4d5b6a7f8e9d0c',
-          productId: this.generateProductId(),
-          timestamp: now - 360000,
-          data: {
-            product: this.generateProductId(),
-            type: this.productTypes[1],
-            specification: 'Φ45×1200mm',
-            material: '40Cr',
-            process: '粗抛丸',
-            quality: 'A级',
-            temperature: '820℃',
-            pressure: '110MPa',
-            duration: '40min'
-          }
-        },
-        {
-          number: this.currentBlockHeight - 2,
-          hash: '0x5b1d6a2e7c3f8b4a9d5e0c6f1b7a2d8c3e9f4b5a',
-          productId: this.generateProductId(),
-          timestamp: now - 540000,
-          data: {
-            product: this.generateProductId(),
-            type: this.productTypes[2],
-            specification: 'Φ45×1200mm',
-            material: '40Cr',
-            process: '探伤',
-            quality: 'A级',
-            temperature: '800℃',
-            pressure: '100MPa',
-            duration: '35min'
-          }
-        },
-        {
-          number: this.currentBlockHeight - 3,
-          hash: '0x4a0c592d7b2e6a4f8c3d1a5e0b6a1c7d2e8f3b4a',
-          productId: this.generateProductId(),
-          timestamp: now - 720000,
-          data: {
-            product: this.generateProductId(),
-            type: this.productTypes[3],
-            specification: 'Φ50×1500mm',
-            material: '45#钢',
-            process: '热处理',
-            quality: 'B级',
-            temperature: '860℃',
-            pressure: '115MPa',
-            duration: '50min'
-          }
-        },
-        {
-          number: this.currentBlockHeight - 4,
-          hash: '0x3a9b481c6a1d5e7f9b2c4d3e0f5a6b7c8d9e1a2b',
-          productId: this.generateProductId(),
-          timestamp: now - 900000,
-          data: {
-            product: this.generateProductId(),
-            type: this.productTypes[4],
-            specification: 'Φ40×1000mm',
-            material: '42CrMo',
-            process: '切割',
-            quality: 'A级',
-            temperature: '810℃',
-            pressure: '105MPa',
-            duration: '38min'
+    // 拉取大屏总览（真实链数据）
+    fetchOverview() {
+      axios.get('/api/chain/dashboard/overview').then(res => {
+        if (res.data && res.data.code === 200 && res.data.data) {
+          this.applyOverview(res.data.data);
+        } else {
+          this.networkStatus = '不可达';
+        }
+      }).catch(() => {
+        this.networkStatus = '不可达';
+      });
+    },
+    
+    // 应用总览数据
+    applyOverview(d) {
+      const priv = d.private || {};
+      const cons = d.consortium || {};
+      this.chainAvailable = { private: !!priv.available, consortium: !!cons.available };
+      this.networkStatus = (priv.available || cons.available) ? '运行中' : '不可达';
+      this.blockchainStats = {
+        totalBlocks: priv.height || 0,
+        todayTransactions: (priv.todayTx || 0) + (cons.todayTx || 0),
+        activeNodes: (priv.activeNodes || 0) + (cons.activeNodes || 0),
+        blockTime: priv.avgBlockIntervalSec != null ? priv.avgBlockIntervalSec + 's' : '--',
+        dataIntegrity: priv.txSuccessRate != null ? priv.txSuccessRate + '%' : '--'
+      };
+      if (this.stats && this.stats.length >= 4) {
+        this.stats[0].value = priv.height || 0;
+        this.stats[0].trend = `私有链 ${priv.height || 0} / 联盟链 ${cons.height || 0}`;
+        this.stats[1].value = (priv.todayTx || 0) + (cons.todayTx || 0);
+        this.stats[1].trend = `今日区块 ${(priv.todayBlocks || 0) + (cons.todayBlocks || 0)}`;
+        this.stats[2].value = priv.avgBlockIntervalSec != null ? priv.avgBlockIntervalSec + 's' : '--';
+        this.stats[2].trend = '最近100个区块均值';
+        this.stats[3].value = priv.txSuccessRate != null ? priv.txSuccessRate + '%' : '--';
+        this.stats[3].trend = `采样 ${priv.txSampleCount || 0} 笔回执`;
+      }
+      if (priv.recentProductIds && priv.recentProductIds.length) {
+        this.examples = priv.recentProductIds;
+      }
+    },
+    
+    // 拉取双链最近区块
+    fetchBlocks() {
+      axios.get('/api/chain/dashboard/blocks', { params: { chain: 'private', limit: 5 } }).then(res => {
+        if (res.data && res.data.code === 200 && res.data.data) {
+          this.chain1Blocks = res.data.data;
+          if (!this.selectedBlock && this.chain1Blocks.length > 0) {
+            this.inspectBlock(this.chain1Blocks[0]);
           }
         }
-      ];
-      
-      // 第二条链：联盟链 - 改为5个区块
-      this.chain2Blocks = [
-        {
-          number: this.allianceChainHeight,
-          hash: '0x9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b',
-          productId: this.generateProductId(),
-          timestamp: now - 720000,
-          data: {
-            product: this.generateProductId(),
-            type: this.productTypes[2],
-            specification: 'Φ50×1500mm',
-            material: '45#钢',
-            process: '热处理',
-            quality: 'B级',
-            temperature: '860℃',
-            pressure: '115MPa',
-            duration: '50min'
-          }
-        },
-        {
-          number: this.allianceChainHeight - 1,
-          hash: '0x8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d',
-          productId: this.generateProductId(),
-          timestamp: now - 900000,
-          data: {
-            product: this.generateProductId(),
-            type: this.productTypes[3],
-            specification: 'Φ40×1000mm',
-            material: '42CrMo',
-            process: '切割',
-            quality: 'A级',
-            temperature: '810℃',
-            pressure: '105MPa',
-            duration: '38min'
-          }
-        },
-        {
-          number: this.allianceChainHeight - 2,
-          hash: '0x7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f',
-          productId: this.generateProductId(),
-          timestamp: now - 1080000,
-          data: {
-            product: this.generateProductId(),
-            type: this.productTypes[4],
-            specification: 'Φ45×1200mm',
-            material: '40Cr',
-            process: '压花键',
-            quality: 'C级',
-            temperature: '830℃',
-            pressure: '112MPa',
-            duration: '42min'
-          }
-        },
-        {
-          number: this.allianceChainHeight - 3,
-          hash: '0x6d7c8b9a0f1e2d3c4b5a6f7e8d9c0b1a2f3e4d5c',
-          productId: this.generateProductId(),
-          timestamp: now - 1260000,
-          data: {
-            product: this.generateProductId(),
-            type: this.productTypes[0],
-            specification: 'Φ45×1200mm',
-            material: '40Cr',
-            process: '精加工',
-            quality: 'A级',
-            temperature: '840℃',
-            pressure: '108MPa',
-            duration: '48min'
-          }
-        },
-        {
-          number: this.allianceChainHeight - 4,
-          hash: '0x5c6b7a9d8e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b',
-          productId: this.generateProductId(),
-          timestamp: now - 1440000,
-          data: {
-            product: this.generateProductId(),
-            type: this.productTypes[1],
-            specification: 'Φ45×1200mm',
-            material: '40Cr',
-            process: '探伤',
-            quality: 'A级',
-            temperature: '800℃',
-            pressure: '100MPa',
-            duration: '35min'
-          }
+      }).catch(() => {});
+      axios.get('/api/chain/dashboard/blocks', { params: { chain: 'consortium', limit: 5 } }).then(res => {
+        if (res.data && res.data.code === 200 && res.data.data) {
+          this.chain2Blocks = res.data.data;
         }
-      ];
+      }).catch(() => {});
+    },
+    
+    // 拉取上链趋势
+    fetchTrend() {
+      axios.get('/api/chain/dashboard/trend', { params: { chain: 'private', range: this.currentRange } }).then(res => {
+        if (res.data && res.data.code === 200 && res.data.data) {
+          this.applyTrend(res.data.data);
+        }
+      }).catch(() => {});
+    },
+    
+    // 应用趋势数据到图表
+    applyTrend(d) {
+      const points = d.points || [];
+      this.chartData = points.map(p => p.txs);
+      const labels = points.map(p => this.formatTrendLabel(p.t, d.bucketMinutes));
+      if (this.chainChart) {
+        this.chainChart.setOption({
+          xAxis: { data: labels },
+          series: [{ data: this.chartData }]
+        });
+      }
+    },
+    
+    // 趋势时间标签
+    formatTrendLabel(t, bucketMinutes) {
+      const diff = Math.max(0, Math.round((Date.now() - t) / 60000));
+      if (bucketMinutes >= 1440) {
+        return `${Math.round(diff / 1440)}天前`;
+      }
+      if (bucketMinutes >= 60) {
+        return `${Math.round(diff / 60)}小时前`;
+      }
+      return `${diff}分前`;
     },
     
     // 显示消息
@@ -1128,17 +668,8 @@ export default {
       
       this.chainChart = echarts.init(chartDom);
       
-      // 初始化图表数据 - 创建平滑的波动
-      this.chartData = Array.from({ length: 60 }, (_, i) => {
-        // 基准值：20
-        const base = 20;
-        // 非常小的波动，几乎为直线
-        const wave = Math.sin(i / 20) * 0.5; // 减小波动幅度
-        // 添加极小的随机波动
-        const random = (Math.random() - 0.5) * 0.3; // 减小随机波动
-        
-        return Math.max(19.5, Math.min(20.5, base + wave + random));
-      });
+      // 图表数据由 /api/chain/dashboard/trend 真实统计填充
+      this.chartData = Array.from({ length: 60 }, () => 0);
       
       const option = {
         backgroundColor: 'transparent',
@@ -1176,8 +707,7 @@ export default {
             color: 'rgba(0, 0, 0, 0.5)',
             fontSize: 12
           },
-          min: 19,
-          max: 21,
+          min: 0,
           axisLine: {
             show: false
           },
@@ -1244,45 +774,12 @@ export default {
           },
           formatter: (params) => {
             const data = params[0];
-            return `时间: ${data.name}<br/>上链数: ${data.value.toFixed(1)}`;
+            return `时间: ${data.name}<br/>交易数: ${data.value}`;
           }
         }
       };
       
       this.chainChart.setOption(option);
-    },
-    
-    // 更新图表数据 - 平滑波动
-    updateChartData() {
-      if (!this.chainChart) return;
-      
-      // 移除第一个数据点
-      this.chartData.shift();
-      
-      // 生成新的数据点，保持平滑的波动
-      const lastValue = this.chartData[this.chartData.length - 1] || 20;
-      const base = 20;
-      
-      // 非常小的波动
-      const timeFactor = Date.now() / 60000; // 每60秒一个周期
-      let wave = Math.sin(timeFactor) * 0.1; // 减小波动幅度
-      
-      // 添加极小的随机波动
-      const random = (Math.random() - 0.5) * 0.2; // 减小随机波动
-      
-      // 限制波动范围
-      let newValue = base + wave + random;
-      newValue = Math.max(19.7, Math.min(20.3, newValue));
-      
-      // 平滑过渡
-      const smoothValue = lastValue * 0.8 + newValue * 0.2;
-      this.chartData.push(smoothValue);
-      
-      this.chainChart.setOption({
-        series: [{
-          data: this.chartData
-        }]
-      });
     },
     
     // 初始化粒子效果
@@ -1306,77 +803,21 @@ export default {
       }
     },
     
-    // 初始化数据流 - 改为5个区块消失一个
-    initDataStream() {
+    // 启动实时轮询
+    startPolling() {
+      if (this.dataStreamInterval) {
+        clearInterval(this.dataStreamInterval);
+        this.dataStreamInterval = null;
+      }
       if (!this.dataStreaming) return;
-      
       this.dataStreamInterval = setInterval(() => {
-        // 私有链：生成新区块
-        this.currentBlockHeight++;
-        
-        const newBlock = {
-          number: this.currentBlockHeight,
-          hash: '0x' + Array.from({ length: 40 }, () => 
-            Math.floor(Math.random() * 16).toString(16)
-          ).join(''),
-          productId: this.generateProductId(),
-          timestamp: Date.now(),
-          data: {
-            product: this.generateProductId(),
-            type: this.productTypes[Math.floor(Math.random() * this.productTypes.length)],
-            specification: ['Φ45×1200mm','Φ50×1500mm','Φ40×1000mm'][Math.floor(Math.random() * 3)],
-            material: ['40Cr','45#钢','42CrMo'][Math.floor(Math.random() * 3)],
-            process: ['切割','压花键','钻孔','抛丸','精车','探伤','包装'][Math.floor(Math.random() * 7)],
-            quality: ['A级','B级','C级'][Math.floor(Math.random() * 3)],
-            temperature: `${Math.floor(Math.random() * 30) + 780}℃`,
-            pressure: `${Math.floor(Math.random() * 20) + 90}MPa`,
-            duration: `${Math.floor(Math.random() * 15) + 30}min`
-          }
-        };
-        
-        // 添加到私有链
-        this.chain1Blocks.unshift(newBlock);
-        // 五个区块就消失一个
-        if (this.chain1Blocks.length > 5) {
-          this.chain1Blocks.pop();
+        this.fetchOverview();
+        this.fetchBlocks();
+        this.pollTick++;
+        if (this.pollTick % 6 === 0) {
+          this.fetchTrend();
         }
-        
-        // 联盟链：每三个区块添加一个
-        if (this.currentBlockHeight % 3 === 0) {
-          this.allianceChainHeight++;
-          
-          const chain2Block = {...newBlock};
-          chain2Block.number = this.allianceChainHeight;
-          chain2Block.hash = '0x' + Array.from({ length: 40 }, () => 
-            Math.floor(Math.random() * 16).toString(16)
-          ).join('');
-          chain2Block.productId = this.generateProductId();
-          
-          this.chain2Blocks.unshift(chain2Block);
-          // 五个区块就消失一个
-          if (this.chain2Blocks.length > 5) {
-            this.chain2Blocks.pop();
-          }
-        }
-        
-        // 更新统计数据
-        this.blockchainStats.totalBlocks = this.currentBlockHeight;
-        this.blockchainStats.todayTransactions = parseInt(this.blockchainStats.todayTransactions) + Math.floor(Math.random() * 2) + 1;
-        
-        this.stats[0].value = this.formatNumber(this.currentBlockHeight);
-        this.stats[1].value = this.formatNumber(this.blockchainStats.todayTransactions);
-        
-        // 更新图表
-        this.updateChartData();
-        
-        // 如果当前选中的区块是最新的，则自动更新详情
-        if (this.selectedBlock && this.selectedBlock.number === this.chain1Blocks[1]?.number) {
-          setTimeout(() => {
-            this.selectedBlock = this.chain1Blocks[0];
-          }, 500);
-        }
-        
-      }, 5000); // 每5秒产生一个新区块
+      }, 10000);
     },
     
     // 清理定时器
@@ -1399,16 +840,15 @@ export default {
       this.syncProgress = 0;
       this.showMessageFn('开始同步数据...', 'info');
       
-      // 模拟同步过程
+      // 触发一次真实数据拉取
+      this.fetchOverview();
+      this.fetchBlocks();
+      this.fetchTrend();
       const syncInterval = setInterval(() => {
         this.syncProgress += 20;
         if (this.syncProgress >= 100) {
           clearInterval(syncInterval);
           this.syncProgress = 100;
-          
-          // 更新活跃节点数
-          this.blockchainStats.activeNodes = 12 + Math.floor(Math.random() * 4);
-          
           this.showMessageFn('数据已同步更新', 'success');
         }
       }, 200);
@@ -1418,7 +858,7 @@ export default {
     toggleDataStream() {
       this.dataStreaming = !this.dataStreaming;
       if (this.dataStreaming) {
-        this.initDataStream();
+        this.startPolling();
         this.showMessageFn('已开启实时数据流', 'success');
       } else {
         if (this.dataStreamInterval) {
@@ -1468,13 +908,25 @@ export default {
     // 切换时间范围
     changeRange(range) {
       this.currentRange = range;
+      this.fetchTrend();
       this.showMessageFn(`切换到${range}数据范围`, 'info');
     },
     
-    // 检查区块
+    // 检查区块 - 拉取真实交易详情（ABI 解码）
     inspectBlock(block) {
-      this.selectedBlock = block;
+      this.selectedBlock = { ...block, transactions: null };
       this.showMessageFn(`已选中区块 #${block.number}`, 'info');
+      axios.get('/api/chain/dashboard/block', {
+        params: { chain: block.chain || 'private', number: block.number }
+      }).then(res => {
+        if (res.data && res.data.code === 200 && res.data.data) {
+          this.selectedBlock = { ...this.selectedBlock, ...res.data.data };
+        } else {
+          this.showMessageFn((res.data && res.data.message) || '区块详情获取失败', 'warning');
+        }
+      }).catch(e => {
+        this.showMessageFn('区块详情获取失败: ' + e.message, 'warning');
+      });
     },
     
     // 搜索溯源 - 随机选择模板
@@ -1487,25 +939,82 @@ export default {
       // 保存到最近查询
       this.addRecentQuery(this.queryId);
       
-      // 随机选择一个溯源模板
-      const randomTemplate = this.traceTemplates[Math.floor(Math.random() * this.traceTemplates.length)];
-      
-      // 创建溯源结果
-      this.traceResult = {
-        ...randomTemplate,
-        productId: this.queryId,
-        updateTime: this.formatTime(Date.now())
-      };
-      
-      // 确保内容完全显示
-      this.$nextTick(() => {
-        const container = this.$refs.traceResultContainer;
-        if (container) {
-          container.scrollTop = 0;
+      // 调用真实溯源接口
+      axios.get(`/api/trace/query/${encodeURIComponent(this.queryId)}`).then(res => {
+        if (res.data && res.data.code === 200 && res.data.data) {
+          this.traceResult = this.buildTraceResult(res.data.data);
+          this.showMessageFn(`已找到产品 ${this.queryId} 的链上溯源记录`, 'success');
+        } else {
+          this.traceResult = null;
+          this.showMessageFn((res.data && res.data.message) || '链上未查到该产品', 'warning');
         }
+        this.$nextTick(() => {
+          const container = this.$refs.traceResultContainer;
+          if (container) { container.scrollTop = 0; }
+        });
+      }).catch(e => {
+        this.traceResult = null;
+        this.showMessageFn('溯源查询失败: ' + e.message, 'warning');
       });
-      
-      this.showMessageFn(`已找到产品 ${this.queryId} 的溯源记录`, 'success');
+    },
+    
+    // 将溯源接口返回数据组装为时间线步骤
+    buildTraceResult(d) {
+      const steps = [];
+      const push = (stage, icon, map) => {
+        if (!map) return;
+        const parts = [];
+        Object.keys(map).forEach(k => {
+          const v = map[k];
+          if (v !== null && typeof v !== 'object') {
+            parts.push(`${k}: ${v}`);
+          }
+        });
+        steps.push({
+          stage,
+          icon,
+          time: map.time || map.packTime || map.cutTime || '',
+          description: parts.join(', '),
+          operator: map.operator || '',
+          equipment: map.equipmentNo || map.equipment || ''
+        });
+      };
+      push('原材料', '📦', d.rawMaterial);
+      if (d.workshop1) {
+        push('车间一·下料', '🔧', d.workshop1.cutting);
+        push('车间一·压制', '🔧', d.workshop1.pressing);
+        push('车间一·锻造', '🔧', d.workshop1.forging);
+      }
+      if (d.workshop2) {
+        push('车间二·钻孔', '🔧', d.workshop2.drilling);
+        push('车间二·热处理', '🔥', d.workshop2.heatTreatment);
+        push('车间二·车削', '🔧', d.workshop2.turning);
+        push('车间二·齿轮', '⚙️', d.workshop2.gear);
+      }
+      if (d.workshop3) {
+        push('车间三·淬火', '🔥', d.workshop3.quenching);
+        push('车间三·校直', '🔧', d.workshop3.straightening);
+        push('车间三·检测', '🔍', d.workshop3.inspection);
+        push('车间三·精车', '🔧', d.workshop3.fineTurning);
+      }
+      if (d.workshop4) {
+        push('车间四·喷漆', '🎨', d.workshop4.painting);
+        push('车间四·包装', '📦', d.workshop4.packing);
+        push('车间四·质检', '✅', d.workshop4.quality);
+      }
+      const packed = !!(d.workshop4 && d.workshop4.packing);
+      return {
+        productId: d.productId,
+        batch: d.materialBatch || '--',
+        productionStatus: packed ? '已完成' : '生产中',
+        productionStatusClass: packed ? 'success' : '',
+        quality: d.qualityStatus || '--',
+        qualityClass: d.qualityStatus === '合格' ? 'excellent' : '',
+        traceStatus: d.isOnChain ? '链上存证' : '未上链',
+        statusClass: d.isOnChain ? 'complete' : '',
+        updateTime: this.formatTime(Date.now()),
+        steps
+      };
     },
     
     // 添加最近查询
@@ -3344,5 +2853,11 @@ export default {
     left: 5%;
     top: 64%;
   }
+}
+
+/* 区块详情交易参数 */
+.light-theme .tx-param {
+  display: inline-block;
+  margin-right: 10px;
 }
 </style>

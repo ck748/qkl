@@ -25,6 +25,10 @@ const routes = [
         redirect: '/device-manager',
         children: [
             { path: '/data-annotation', name: 'Data-annotation.vue', meta: { name: '数据标注' }, component: () => import('../components/data-annotation.vue') },//新增数据标注路由
+            { path: '/contract', name: 'Contract', meta: { name: '私有链合约源码', title: '私有链合约源码' }, component: () => import('../components/contract-code.vue') },//新增链上合约源码路由
+            { path: '/contract-consortium', name: 'ContractConsortium', meta: { name: '联盟链合约源码', title: '联盟链合约源码' }, component: () => import('../components/contract-consortium.vue') },//新增联盟链合约源码路由
+            { path: '/vuln', name: 'VulnList', meta: { name: '漏洞分析' }, component: () => import('../components/vuln-list.vue') },//新增漏洞分析列表路由
+            { path: '/vuln/:id', name: 'VulnDetail', meta: { name: '漏洞详情' }, component: () => import('../components/vuln-detail.vue') },//新增漏洞分析详情路由
             { path: '/query', name: 'Query', meta: { name: '溯源查询' }, component: () => import('../components/query.vue') },//新增溯源查询路由
             { path: '/Double-stranded', name: 'Double-Stranded', meta: { name: '双链管理' }, component: () => import('../components/Double-stranded.vue') },  //新增加双链管理路由
             { path: '/daping', name: 'Daping', meta: { name: '数据大屏' }, component: () => import('../components/daping.vue') }, // 新增数据大屏路由
@@ -42,8 +46,6 @@ const routes = [
             { path: '/camera', name: 'Camera', meta: { name: '摄像头监控' }, component: () => import('../components/camera.vue') },
             { path: '/person', name: 'Person', meta: { name: '个人中心' }, component: () => import('../components/person.vue') },
             { path: '/password', name: 'Password', meta: { name: '修改密码' }, component: () => import('../components/password.vue') },
-            { path: '/assembly', name: 'Assembly', meta: { name: '联盟链管理' }, component: () => import('../components/assembly.vue') }, // WeBase嵌入页面
-            { path: '/production', name: 'Production', meta: { name: '私有链管理' }, component: () => import('../components/private.vue') }, // 私有链管理页面
         ]
     }
 ]

@@ -72,7 +72,7 @@
             <div slot="header" class="card-header gallery-header">
               <div class="header-left-title">
                 <i class="el-icon-warning-outline header-icon text-danger"></i>
-                <span class="header-main-title">已检缺陷工件图谱</span>
+                <span class="header-main-title">已检缺陷图片</span>
               </div>
               <div class="header-right-meta">
                 <span class="gallery-status-dot red"></span>
@@ -123,148 +123,139 @@
               <i class="el-icon-data-analysis header-icon" style="color: #409EFF; font-size: 16px;"></i>
               <span class="stats-header-title" style="font-weight: 600; color: #303133; font-size: 16px;">统计信息</span>
             </div>
+            <div class="chain-head-right">
+              <div class="chain-metric">
+                <span class="chain-metric-label">私有链块高</span>
+                <span class="chain-metric-value chain-mono" :class="{ 'is-rising': blockHeightFlash }">#{{ chainBlockNumber === null ? '--' : chainBlockNumber }}</span>
+              </div>
+              <div class="chain-metric">
+                <span class="chain-metric-label">已上链</span>
+                <span class="chain-metric-value chain-mono">{{ onChainCount }}</span>
+              </div>
+              <div class="chain-metric">
+                <span class="chain-metric-label">待人工复核</span>
+                <span class="chain-metric-value chain-mono">{{ pendingReviewCount }}</span>
+              </div>
+              <div class="chain-metric">
+                <span class="chain-metric-label">联盟链已同步</span>
+                <span class="chain-metric-value chain-mono">{{ consortiumSyncedCount }}</span>
+              </div>
+            </div>
           </div>
-          <div class="table-container">
+
+          <!-- 缺陷存证上链（私有链）：编号 + 缺陷类别 + 缺陷图片 打包为一个区块 -->
+          <div class="chain-panel">
+            <div class="chain-panel-head">
+              <div class="chain-head-left">
+                <i class="el-icon-connection chain-head-icon"></i>
+                <span class="chain-head-title">缺陷存证上链</span>
+                <span class="chain-head-sub">私有链全量存证 · 合格件编号 + 质检信息同步联盟链</span>
+              </div>
+              <el-switch v-model="autoStoreEnabled" active-text="无缺陷件自动上链" class="chain-switch"></el-switch>
+            </div>
             <el-table
-              :data="statsData"
-              height="240"
-              class="stats-table"
-              :row-class-name="getRowClassName"
+              :data="chainRecords"
+              height="260"
+              class="chain-table"
+              empty-text="暂无存证记录，等待图片采集"
             >
-              <el-table-column
-                prop="runTime"
-                label="运行时长"
-                sortable
-                :sort-method="sortOpTime"
-                min-width="110"
-              >
+              <el-table-column prop="workpieceNo" label="半轴编号" width="140">
                 <template slot-scope="scope">
-                  <span v-if="scope.row.runTime" class="runtime-text">
-                    {{ scope.row.runTime }}
-                  </span>
-                  <span v-else class="empty-text">-</span>
+                  <span class="chain-no chain-mono">{{ scope.row.workpieceNo }}</span>
                 </template>
               </el-table-column>
-              <el-table-column
-                prop="defectionsSum"
-                label="缺陷总数"
-                width="90"
-                align="center"
-              >
+              <el-table-column prop="defectCategory" label="缺陷类别" min-width="120" show-overflow-tooltip>
                 <template slot-scope="scope">
-                  <span v-if="scope.row.defectionsSum !== null" class="defect-count">
-                    {{ scope.row.defectionsSum }}
-                  </span>
-                  <span v-else class="empty-text">-</span>
+                  <span class="chain-category">{{ scope.row.defectCategory || '-' }}</span>
                 </template>
               </el-table-column>
-              <el-table-column
-                prop="defectRate"
-                label="缺陷率"
-                width="90"
-                align="center"
-              >
+              <el-table-column label="缺陷图片" width="84" align="center">
                 <template slot-scope="scope">
-                  <span v-if="scope.row.defectRate" class="defect-rate">
-                    {{ scope.row.defectRate }}
-                  </span>
-                  <span v-else class="empty-text">-</span>
+                  <img :src="scope.row.imageUrl" class="chain-thumb" @error="handleImgError" />
                 </template>
               </el-table-column>
-              <el-table-column
-                prop="highestOccurrenceDefect"
-                label="高发缺陷"
-                min-width="100"
-              >
+              <el-table-column label="来源" width="92" align="center">
                 <template slot-scope="scope">
-                  <span v-if="scope.row.highestOccurrenceDefect" class="defect-highlight">
-                    {{ scope.row.highestOccurrenceDefect }}
-                  </span>
-                  <span v-else class="empty-text">暂无</span>
-                </template>
-              </el-table-column>
-
-              <!-- 新增融合字段：AI工艺处置建议 -->
-              <el-table-column
-                prop="aiSuggestion"
-                label="AI工艺建议"
-                min-width="170"
-              >
-                <template slot-scope="scope">
-                  <div v-if="scope.row.aiSuggestion" class="ai-suggestion-cell">
-                    <span :class="getSuggestionClass(scope.row.aiSuggestion)">{{ scope.row.aiSuggestion }}</span>
-                  </div>
-                  <span v-else class="empty-text">-</span>
-                </template>
-              </el-table-column>
-
-              <!-- 新增融合字段：综合分析依据 -->
-              <el-table-column
-                prop="aiAnalysis"
-                label="AI分析依据"
-                min-width="180"
-                show-overflow-tooltip
-              >
-                <template slot-scope="scope">
-                  <span v-if="scope.row.aiAnalysis" class="ai-analysis-text">
-                    {{ scope.row.aiAnalysis }}
-                  </span>
-                  <span v-else class="empty-text">-</span>
-                </template>
-              </el-table-column>
-
-              <!-- 新增指标列：算法置信度 -->
-              <el-table-column
-                prop="confidence"
-                label="算法置信度"
-                width="110"
-                align="center"
-              >
-                <template slot-scope="scope">
-                  <span v-if="scope.row.confidence" class="confidence-badge">
-                    {{ scope.row.confidence }}
-                  </span>
-                  <span v-else class="empty-text">-</span>
-                </template>
-              </el-table-column>
-
-              <!-- 新增指标列：质检判定 -->
-              <el-table-column
-                prop="qualityVerdict"
-                label="质检判定"
-                width="110"
-                align="center"
-              >
-                <template slot-scope="scope">
-                  <el-tag
-                    v-if="scope.row.qualityVerdict"
-                    size="small"
-                    :type="getVerdictTagType(scope.row.qualityVerdict)"
-                    effect="light"
-                  >
-                    {{ scope.row.qualityVerdict }}
+                  <el-tag size="mini" :type="scope.row.source === 'detected' ? 'danger' : 'info'" effect="plain">
+                    {{ scope.row.source === 'detected' ? '缺陷检出' : '采集原图' }}
                   </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="是否完成人工复核" width="132" align="center">
+                <template slot-scope="scope">
+                  <span v-if="scope.row.source !== 'detected'" class="state-flag is-auto">无需复核</span>
+                  <span v-else-if="scope.row.reviewed" class="state-flag is-done">人工复核已完成</span>
+                  <span v-else class="state-flag is-wait">待人工复核</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="是否上链" width="96" align="center">
+                <template slot-scope="scope">
+                  <span v-if="scope.row.onChain" class="state-flag is-on">已上链</span>
+                  <span v-else class="state-flag is-off">未上链</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="联盟链" width="140" align="center">
+                <template slot-scope="scope">
+                  <span v-if="!isQualifiedRecord(scope.row)" class="state-flag is-auto">不适用</span>
+                  <span v-else-if="!scope.row.onChain" class="state-flag is-off">待上私有链</span>
+                  <span v-else-if="scope.row.consortiumSynced" class="chain-height chain-mono">已同步 #{{ formatBlockHeight(scope.row.consortiumBlockNumber) }}</span>
+                  <el-button
+                    v-else
+                    size="mini"
+                    type="primary"
+                    plain
+                    icon="el-icon-share"
+                    :loading="syncingKeys.includes(scope.row.key)"
+                    @click="handleConsortiumSync(scope.row)"
+                  >{{ scope.row.consortiumError ? '重试同步' : '同步到联盟链' }}</el-button>
+                </template>
+              </el-table-column>
+              <el-table-column label="区块高度" width="104" align="center">
+                <template slot-scope="scope">
+                  <span v-if="scope.row.onChain" class="chain-height chain-mono">#{{ formatBlockHeight(scope.row.blockNumber) }}</span>
                   <span v-else class="empty-text">-</span>
                 </template>
               </el-table-column>
-
-              <!-- 专家报告操作列（从历史检测剪切迁移） -->
-              <el-table-column label="专家报告" width="110" align="center">
+              <el-table-column label="交易哈希" min-width="120" show-overflow-tooltip>
+                <template slot-scope="scope">
+                  <span v-if="scope.row.txHash" class="chain-tx chain-mono">{{ scope.row.txHash }}</span>
+                  <span v-else class="empty-text">-</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" width="180" align="center">
                 <template slot-scope="scope">
                   <el-button
+                    v-if="scope.row.source === 'detected' && !scope.row.reviewed"
                     size="mini"
                     type="warning"
-                    icon="el-icon-document"
-                    @click="handleOpenExpertReport(scope.row)"
-                    class="action-btn expert-button"
                     plain
-                  >
-                    专家报告
-                  </el-button>
+                    icon="el-icon-s-check"
+                    :loading="reviewingKeys.includes(scope.row.key)"
+                    @click="handleReview(scope.row)"
+                  >完成人工复核</el-button>
+                  <el-button
+                    v-else-if="scope.row.source === 'detected' && !scope.row.onChain"
+                    size="mini"
+                    type="primary"
+                    icon="el-icon-upload2"
+                    :loading="storingKeys.includes(scope.row.key)"
+                    @click="handleStore(scope.row)"
+                  >人工复核已完成，点击上链</el-button>
+                  <el-button
+                    v-else-if="!scope.row.onChain"
+                    size="mini"
+                    type="primary"
+                    plain
+                    icon="el-icon-upload2"
+                    :loading="storingKeys.includes(scope.row.key)"
+                    @click="handleStore(scope.row)"
+                  >直接上链</el-button>
+                  <span v-else class="chain-done"><i class="el-icon-circle-check"></i> 已打包上链</span>
                 </template>
               </el-table-column>
             </el-table>
           </div>
+
         </el-card>
       </div>
     </div>
@@ -581,6 +572,9 @@
 import sseManager from '@/utils/sseManager';
 import axios from 'axios';
 
+const CHECKED_NO_DEFECT = '未检出缺陷';
+const UNCHECKED_LABEL = '采集原图（未经检测）';
+
 export default {
   data() {
     return {
@@ -608,7 +602,16 @@ export default {
       expertDefectImagesCount: 2,
       expertTableList: [],
       currentLoginUser: '',
-      currentPrintDate: ''
+      currentPrintDate: '',
+      chainRecords: [],
+      chainBlockNumber: null,
+      chainAvailable: false,
+      autoStoreEnabled: true,
+      storingKeys: [],
+      reviewingKeys: [],
+      chainSyncing: false,
+      blockHeightFlash: false,
+      syncingKeys: []
     }
   },
   computed: {
@@ -637,6 +640,15 @@ export default {
     totalNormalPages() {
       if (!this.normalImagesList) return 0;
       return Math.ceil(this.normalImagesList.length / 4);
+    },
+    onChainCount() {
+      return this.chainRecords.filter(r => r.onChain).length;
+    },
+    pendingReviewCount() {
+      return this.chainRecords.filter(r => r.source === 'detected' && !r.reviewed && !r.onChain).length;
+    },
+    consortiumSyncedCount() {
+      return this.chainRecords.filter(r => r.consortiumSynced).length;
     }
   },
   mounted() {
@@ -655,6 +667,11 @@ export default {
     this.detectedPollingTimer = setInterval(() => {
       this.loadDetectedImagesForBatch();
     }, 3000);
+    // 存证上链：块高与记录每 3 秒同步一次
+    this.loadChainOverview();
+    this.chainPollingTimer = setInterval(() => {
+      this.loadChainOverview();
+    }, 3000);
   },
   beforeDestroy() {
     // 取消订阅
@@ -665,6 +682,12 @@ export default {
     }
     if (this.detectedPollingTimer) {
       clearInterval(this.detectedPollingTimer);
+    }
+    if (this.chainPollingTimer) {
+      clearInterval(this.chainPollingTimer);
+    }
+    if (this.blockFlashTimer) {
+      clearTimeout(this.blockFlashTimer);
     }
   },
   methods: {
@@ -1208,6 +1231,9 @@ export default {
             }
           }
         })
+        .then(() => {
+          this.syncChainRecords();
+        })
         .catch(err => {
           console.error('❌ 获取左侧待检工件图片失败:', err);
         });
@@ -1220,6 +1246,9 @@ export default {
             const records = response.data.data || [];
             this.detectedImageList = records.map(r => this.mapDetectedRecord(r));
           }
+        })
+        .then(() => {
+          this.syncChainRecords();
         })
         .catch(err => {
           console.error('❌ 获取已检缺陷工件失败:', err);
@@ -1240,6 +1269,7 @@ export default {
         id: record.id,
         workOrderId: record.fileName || record.storedName,
         filename: record.storedName,
+        chainImageName: imageName,
         time: record.detectTime || record.uploadTime,
         defectionsSum: record.defectCount != null ? record.defectCount : defections.length,
         imgBase64: `/api/cameraWatch/image?name=${encodeURIComponent(imageName)}`,
@@ -1297,6 +1327,201 @@ export default {
         this.previewTitle = `已检缺陷工件切片 #${String(index + 1).padStart(2, '0')}`;
       }
       this.previewDialogVisible = true;
+    },
+    // 存证总览：私有链块高 + 全部存证记录
+    loadChainOverview() {
+      axios.get('/api/detectChain/overview')
+        .then(response => {
+          if (response.data && response.data.code === 200) {
+            const data = response.data.data || {};
+            this.chainRecords = data.records || [];
+            this.chainAvailable = !!data.chainAvailable;
+            if (data.blockNumber !== this.chainBlockNumber) {
+              this.chainBlockNumber = data.blockNumber;
+              if (data.blockNumber !== null) {
+                this.blockHeightFlash = true;
+                clearTimeout(this.blockFlashTimer);
+                this.blockFlashTimer = setTimeout(() => {
+                  this.blockHeightFlash = false;
+                }, 1200);
+              }
+            }
+            this.runAutoStore();
+          }
+        })
+        .catch(err => {
+          console.error('❌ 获取存证总览失败:', err);
+        });
+    },
+    // 把左右两侧图片登记为待存证记录（已登记的不会重复登记）
+    syncChainRecords() {
+      if (this.chainSyncing) return;
+      const known = new Set(this.chainRecords.map(r => r.key));
+      const tasks = [];
+      const handled = new Set();
+
+      this.detectedImageList.forEach(item => {
+        const imageName = item.chainImageName;
+        const baseName = item.filename || imageName;
+        if (!baseName) return;
+        handled.add(imageName);
+        handled.add(item.filename);
+        handled.add(item.workOrderId);
+        const defective = this.hasDefect(item);
+        const source = defective ? 'detected' : 'pending';
+        const key = `${source}:${baseName}`;
+        if (!known.has(key)) {
+          tasks.push({
+            key: key,
+            source: source,
+            imageName: imageName || baseName,
+            imageUrl: item.imgBase64,
+            defectCategory: defective ? this.buildDefectCategory(item) : CHECKED_NO_DEFECT
+          });
+        }
+      });
+
+      this.pendingImageList.forEach(item => {
+        const name = item.imagePath;
+        if (!name || handled.has(name)) return;
+        const key = `pending:${name}`;
+        if (!known.has(key)) {
+          tasks.push({
+            key: key,
+            source: 'pending',
+            imageName: name,
+            imageUrl: this.getImageUrl(name),
+            defectCategory: UNCHECKED_LABEL
+          });
+        }
+      });
+
+      if (!tasks.length) return;
+      this.chainSyncing = true;
+      Promise.all(tasks.map(task => axios.post('/api/detectChain/register', task).catch(() => null)))
+        .then(() => this.loadChainOverview())
+        .then(() => {
+          this.chainSyncing = false;
+        });
+    },
+    // 这张已检测图片是否检出缺陷
+    hasDefect(item) {
+      if (item.defectionsSum > 0) return true;
+      if (item.defections && item.defections.length > 0) return true;
+      if (item.isQualified === 0) return true;
+      return false;
+    },
+    // 区块高度：兼容后端返回的十六进制字符串
+    formatBlockHeight(value) {
+      if (value === null || value === undefined || value === '') return '--';
+      if (typeof value === 'string' && (value.startsWith('0x') || value.startsWith('0X'))) {
+        return parseInt(value, 16);
+      }
+      return value;
+    },
+    // 汇总缺陷类别（真实取自检测结果）
+    buildDefectCategory(item) {
+      const nameMap = {
+        scratch: '划痕',
+        crack: '裂痕',
+        inclusion: '夹杂',
+        crazing: '裂纹',
+        pitted_surface: '麻面',
+        'rolled-in_scale': '氧化皮压入'
+      };
+      const kinds = new Set();
+      const defections = item.defections || [];
+      defections.forEach(d => {
+        const cat = (d.category || '').toLowerCase();
+        kinds.add(nameMap[cat] || d.category || '表面缺陷');
+      });
+      if (!kinds.size) return '未检出缺陷';
+      const count = item.defectionsSum || defections.length;
+      return `${Array.from(kinds).join('、')}（${count} 处）`;
+    },
+    // 人工复核
+    handleReview(record) {
+      if (this.reviewingKeys.includes(record.key)) return;
+      this.reviewingKeys.push(record.key);
+      axios.post('/api/detectChain/review', { key: record.key })
+        .then(response => {
+          if (response.data && response.data.code === 200) {
+            this.$message.success(`${record.workpieceNo} 人工复核已完成，可以上链`);
+          } else {
+            this.$message.error((response.data && response.data.message) || '复核失败');
+          }
+        })
+        .catch(() => {
+          this.$message.error('复核请求失败');
+        })
+        .then(() => {
+          this.reviewingKeys = this.reviewingKeys.filter(k => k !== record.key);
+          this.loadChainOverview();
+        });
+    },
+    // 上链：编号 + 缺陷类别 + 缺陷图片 打包写入私有链
+    handleStore(record) {
+      if (this.storingKeys.includes(record.key)) return;
+      this.storingKeys.push(record.key);
+      axios.post('/api/detectChain/store', { key: record.key })
+        .then(response => {
+          if (response.data && response.data.code === 200) {
+            const data = response.data.data || {};
+            this.$message.success(`${record.workpieceNo} 已打包上链，区块 #${data.blockNumber}`);
+          } else {
+            this.$message.error((response.data && response.data.message) || '上链失败');
+          }
+        })
+        .catch(() => {
+          this.$message.error('上链请求失败');
+        })
+        .then(() => {
+          this.storingKeys = this.storingKeys.filter(k => k !== record.key);
+          this.loadChainOverview();
+        });
+    },
+    // 合格件：已检测且无缺陷，只有这类才同步联盟链
+    isQualifiedRecord(record) {
+      return record.source === 'pending' && record.defectCategory === CHECKED_NO_DEFECT;
+    },
+    // 手动同步到联盟链（私有链已上链的合格件）
+    handleConsortiumSync(record) {
+      if (this.syncingKeys.includes(record.key)) return;
+      this.syncingKeys.push(record.key);
+      axios.post('/api/detectChain/syncConsortium', { key: record.key })
+        .then(response => {
+          if (response.data && response.data.code === 200) {
+            this.$message.success(`${record.workpieceNo} 已同步到联盟链`);
+          } else {
+            this.$message.error((response.data && response.data.message) || '联盟链同步失败');
+          }
+        })
+        .catch(() => {
+          this.$message.error('联盟链同步请求失败');
+        })
+        .then(() => {
+          this.syncingKeys = this.syncingKeys.filter(k => k !== record.key);
+          this.loadChainOverview();
+        });
+    },
+    // 自动上链：只发「已检测且无缺陷」的记录，一次一笔，等回执后再发下一笔
+    runAutoStore() {
+      if (!this.autoStoreEnabled || this.storingKeys.length) return;
+      const defectiveFiles = new Set();
+      this.detectedImageList.forEach(item => {
+        if (this.hasDefect(item)) {
+          defectiveFiles.add(item.chainImageName);
+          defectiveFiles.add(item.filename);
+          defectiveFiles.add(item.workOrderId);
+        }
+      });
+      const next = this.chainRecords.find(r =>
+        r.source === 'pending' && !r.onChain &&
+        r.defectCategory === CHECKED_NO_DEFECT &&
+        !defectiveFiles.has(r.imageName)
+      );
+      if (!next) return;
+      this.handleStore(next);
     }
   }
 };
@@ -1640,7 +1865,7 @@ export default {
 
 /* 布局调整 */
 .el-row {
-  flex: 1;
+  flex: 0 0 auto;
   display: flex;
   min-height: 0;
 }
@@ -2131,8 +2356,8 @@ export default {
 }
 
 .gallery-grid-container {
-  height: 420px;
-  max-height: 420px;
+  height: 330px;
+  max-height: 330px;
   overflow-y: auto;
   padding: 8px;
   background: #f8fafc;
@@ -2465,5 +2690,165 @@ export default {
     margin: 0 !important;
     background: #ffffff !important;
   }
+}
+/* 缺陷存证上链 */
+.chain-head-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  min-width: 0;
+}
+
+.chain-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.chain-metric-label {
+  color: #909399;
+  font-size: 12px;
+}
+
+.chain-metric-value {
+  color: #303133;
+  font-size: 15px;
+  font-weight: 700;
+  transition: color 0.3s ease;
+}
+
+.chain-metric-value.is-rising {
+  color: #409EFF;
+}
+
+.chain-mono {
+  font-family: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.chain-table {
+  width: 100%;
+}
+
+.chain-panel {
+  margin-bottom: 14px;
+  border: 1px solid #e4e7ed;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f7fbff 0%, #ffffff 55%);
+  overflow: hidden;
+}
+
+.chain-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #ebeef5;
+}
+
+.chain-head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.chain-head-icon {
+  color: #409EFF;
+  font-size: 16px;
+}
+
+.chain-head-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.chain-head-sub {
+  font-size: 12px;
+  color: #909399;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chain-no {
+  color: #303133;
+  font-weight: 600;
+}
+
+.chain-category {
+  color: #606266;
+}
+
+.chain-thumb {
+  display: block;
+  width: 56px;
+  height: 42px;
+  margin: 0 auto;
+  object-fit: cover;
+  border: 1px solid #ebeef5;
+  border-radius: 4px;
+}
+
+.state-flag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.state-flag.is-auto {
+  color: #909399;
+  background: #f4f4f5;
+}
+
+.state-flag.is-wait {
+  color: #E6A23C;
+  background: #fdf6ec;
+}
+
+.state-flag.is-done {
+  color: #67C23A;
+  background: #f0f9eb;
+}
+
+.state-flag.is-on {
+  color: #409EFF;
+  background: #ecf5ff;
+}
+
+.state-flag.is-off {
+  color: #909399;
+  background: #f4f4f5;
+}
+
+.chain-height {
+  color: #409EFF;
+  font-weight: 600;
+}
+
+.chain-tx {
+  color: #909399;
+  font-size: 12px;
+}
+
+.chain-done {
+  color: #67C23A;
+  font-size: 12px;
+}
+
+.stats-header-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  overflow: hidden;
 }
 </style>

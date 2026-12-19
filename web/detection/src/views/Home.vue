@@ -80,17 +80,21 @@
               <i class="el-icon-edit-outline submenu-icon"></i>
               <span>存证工作台</span>
               </el-menu-item>
+              <el-menu-item index="/contract" class="submenu-item">
+              <i class="el-icon-document submenu-icon"></i>
+<span>私有链合约源码</span>
+            </el-menu-item>
+              <el-menu-item index="/contract-consortium" class="submenu-item">
+              <i class="el-icon-document submenu-icon"></i>
+<span>联盟链合约源码</span>
+            </el-menu-item>
+              <el-menu-item index="/vuln" class="submenu-item">
+              <i class="el-icon-warning-outline submenu-icon"></i>
+<span>漏洞分析</span>
+            </el-menu-item>
               <el-menu-item index="/Double-stranded" class="submenu-item">
               <i class="el-icon-set-up submenu-icon"></i>
               <span>双链管理</span>
-            </el-menu-item>
-            <el-menu-item index="/production" class="submenu-item">
-              <i class="el-icon-cpu submenu-icon"></i>
-              <span>私有链</span>
-            </el-menu-item>
-            <el-menu-item index="/assembly" class="submenu-item">
-              <i class="el-icon-set-up submenu-icon"></i>
-              <span>联盟链</span>
             </el-menu-item>
           </el-submenu>
 
