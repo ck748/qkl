@@ -253,7 +253,8 @@ public class DashboardController {
     }
 
     /**
-     * 返回目录下最新的图片文件名列表，前端拼接为 /api/annotation/files/{filename}。
+     * 返回目录下最新的原图文件名列表，前端拼接为 /api/annotation/files/{filename}。
+     * 带框结果图（annotated_ 前缀）属于右侧已检图谱，不在待检列表里展示。
      */
     @GetMapping("/local-images")
     public Result<List<String>> getLocalImages() {
@@ -265,6 +266,9 @@ public class DashboardController {
 
         File[] files = dir.listFiles((d, name) -> {
             String lower = name.toLowerCase();
+            if (name.startsWith("annotated_")) {
+                return false;
+            }
             return lower.endsWith(".jpg") || lower.endsWith(".jpeg")
                     || lower.endsWith(".png") || lower.endsWith(".bmp");
         });
