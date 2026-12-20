@@ -80,9 +80,9 @@
               </div>
             </div>
             <div class="gallery-grid-container custom-scrollbar">
-              <div class="industrial-image-grid" v-if="detectedImageList.length > 0">
+              <div class="industrial-image-grid" v-if="defectImageList.length > 0">
                 <div
-                  v-for="(item, idx) in detectedImageList"
+                  v-for="(item, idx) in defectImageList"
                   :key="item.id || idx"
                   class="grid-img-cell defect-cell"
                   :class="getDefectCardBorderClass(item)"
@@ -240,9 +240,9 @@
                     icon="el-icon-upload2"
                     :loading="storingKeys.includes(scope.row.key)"
                     @click="handleStore(scope.row)"
-                  >人工复核已完成，点击上链</el-button>
+                  >点击上链</el-button>
                   <el-button
-                    v-else-if="!scope.row.onChain"
+                    v-else-if="!scope.row.onChain && isQualifiedRecord(scope.row)"
                     size="mini"
                     type="primary"
                     plain
@@ -250,6 +250,13 @@
                     :loading="storingKeys.includes(scope.row.key)"
                     @click="handleStore(scope.row)"
                   >直接上链</el-button>
+                  <el-button
+                    v-else-if="!scope.row.onChain"
+                    size="mini"
+                    type="info"
+                    plain
+                    disabled
+                  >需先检测</el-button>
                   <span v-else class="chain-done"><i class="el-icon-circle-check"></i> 已打包上链</span>
                 </template>
               </el-table-column>
@@ -573,7 +580,6 @@ import sseManager from '@/utils/sseManager';
 import axios from 'axios';
 
 const CHECKED_NO_DEFECT = '未检出缺陷';
-const UNCHECKED_LABEL = '采集原图（未经检测）';
 
 export default {
   data() {
@@ -640,6 +646,9 @@ export default {
     totalNormalPages() {
       if (!this.normalImagesList) return 0;
       return Math.ceil(this.normalImagesList.length / 4);
+    },
+    defectImageList() {
+      return this.detectedImageList.filter(item => this.hasDefect(item));
     },
     onChainCount() {
       return this.chainRecords.filter(r => r.onChain).length;
@@ -1353,20 +1362,16 @@ export default {
           console.error('❌ 获取存证总览失败:', err);
         });
     },
-    // 把左右两侧图片登记为待存证记录（已登记的不会重复登记）
+    // 把已检测的图片登记为待存证记录（已登记的不会重复登记）
     syncChainRecords() {
       if (this.chainSyncing) return;
       const known = new Set(this.chainRecords.map(r => r.key));
       const tasks = [];
-      const handled = new Set();
 
       this.detectedImageList.forEach(item => {
         const imageName = item.chainImageName;
         const baseName = item.filename || imageName;
         if (!baseName) return;
-        handled.add(imageName);
-        handled.add(item.filename);
-        handled.add(item.workOrderId);
         const defective = this.hasDefect(item);
         const source = defective ? 'detected' : 'pending';
         const key = `${source}:${baseName}`;
@@ -1377,21 +1382,6 @@ export default {
             imageName: imageName || baseName,
             imageUrl: item.imgBase64,
             defectCategory: defective ? this.buildDefectCategory(item) : CHECKED_NO_DEFECT
-          });
-        }
-      });
-
-      this.pendingImageList.forEach(item => {
-        const name = item.imagePath;
-        if (!name || handled.has(name)) return;
-        const key = `pending:${name}`;
-        if (!known.has(key)) {
-          tasks.push({
-            key: key,
-            source: 'pending',
-            imageName: name,
-            imageUrl: this.getImageUrl(name),
-            defectCategory: UNCHECKED_LABEL
           });
         }
       });
