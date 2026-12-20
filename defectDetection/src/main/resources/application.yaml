@@ -166,3 +166,32 @@ webase:
       url: jdbc:mysql://127.0.0.1:13307/webasenodemanager?useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
       username: root
       password: "000000"
+
+# 智能体广场 · 扣子（Coze）开放平台接入
+# 智能体本体在扣子端创建，这里只做「智能体编号 -> bot_id」转发。
+# token 为空时，前端智能体广场以「静态演示」模式运行，不会真实调用扣子。
+coze:
+  # 国内版 https://api.coze.cn ；国际版 https://api.coze.com
+  base-url: https://api.coze.cn
+  # 扣子个人访问令牌（PAT），形如 pat_xxxx；填入后重启后端即可真实调用
+  # 注意：本文件已被 git 跟踪且远程为公开仓库，提交/推送前请确认是否要把令牌带上去
+  token: ""
+  # 单次对话总超时（含轮询）与轮询间隔，单位毫秒
+  timeout-ms: 60000
+  poll-interval-ms: 1000
+  # 智能体编号 -> 扣子 bot_id，把扣子端创建好的智能体 ID 填到对应编号下即可
+  bots:
+    # 工程助手区
+    E1: ""   # 智能合约智能体（合约安全扫描 + 整改复核）
+    E3: ""   # 跨链同步助手
+    E4: ""   # 接口联调助手
+    E5: ""   # 硬件点位采集助手
+    # 生产业务区
+    B1: ""   # 质量诊断智能体
+    B2: ""   # 可信溯源智能体
+    B3: ""   # 安全合规智能体
+    B4: ""   # 处置调度智能体
+    # 扩展区（即将上线）
+    X1: ""   # 项目打包检查智能体
+    X2: ""   # 链上证据查询智能体
+    X3: ""   # 案例复盘与生产优化智能体
