@@ -84,6 +84,10 @@
               <i class="el-icon-edit-outline submenu-icon"></i>
               <span>查询分析</span>
             </el-menu-item>
+            <el-menu-item index="/agent-square" class="submenu-item">
+              <i class="el-icon-cpu submenu-icon"></i>
+              <span>智能体广场</span>
+            </el-menu-item>
           </el-submenu>
 
 

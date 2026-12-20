@@ -33,6 +33,7 @@ const routes = [
             { path: '/vuln', name: 'VulnList', meta: { name: '漏洞分析' }, component: () => import('../components/vuln-list.vue') },//新增漏洞分析列表路由
             { path: '/vuln/:id', name: 'VulnDetail', meta: { name: '漏洞详情' }, component: () => import('../components/vuln-detail.vue') },//新增漏洞分析详情路由
             { path: '/query', name: 'Query', meta: { name: '溯源查询' }, component: () => import('../components/query.vue') },//新增溯源查询路由
+            { path: '/agent-square', name: 'AgentSquare', meta: { name: '智能体广场', title: '智能体广场 · 可信缺陷事件协同闭环' }, component: () => import('../components/agentSquare.vue') },//新增智能体广场路由
             { path: '/Double-stranded', name: 'Double-Stranded', meta: { name: '双链管理' }, component: () => import('../components/Double-stranded.vue') },  //新增加双链管理路由
             { path: '/daping', name: 'Daping', meta: { name: '数据大屏' }, component: () => import('../components/daping.vue') }, // 新增数据大屏路由
             { path: '/picture_detection', name: 'Picture_detection', meta: { name: '图片检测' }, component: () => import('../components/picture_detection.vue') },

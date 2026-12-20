@@ -96,6 +96,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import axios from 'axios';
 import gsap from 'gsap';
 
@@ -123,8 +124,6 @@ export default {
       connecting: false,
       stationLoading: 1,
       stationDetect: 2,
-      // 区块高度（前端本地计数：每到达一个区域 +1）
-      blockHeight: 12480,
       steps: [
         { label: '到达上料区', state: 'pending' },
         { label: '到达检测区', state: 'pending' },
@@ -397,10 +396,13 @@ export default {
             ease: 'power1.inOut'
           });
         } else if (i === 4) {
-          // "分拣已完成"：终点只有划痕区一条线
-          const tl = gsap.timeline();
-          tl.to(pos, { x: 3.8, z: 0.15, duration: 1.5, ease: 'power1.inOut' })
-            .to(pos, { x: 7.0, z: -0.35, duration: 1.8, ease: 'power1.inOut' });
+          // "分拣已完成"：沿直线轨道驶向终点划痕区
+          gsap.to(pos, {
+            x: 7.0,
+            z: 1.5,
+            duration: 3.0,
+            ease: 'power1.inOut'
+          });
         }
       }
 
@@ -716,14 +718,12 @@ export default {
       });
     },
 
-    /** AGV 驶向终点：只有划痕区一条线 */
+    /** AGV 沿直线轨道驶向终点划痕区 */
     animateAgvToSortZone() {
       if (!this._agvModel) return;
       const pos = this._agvModel.position;
       gsap.killTweensOf(pos);
-      const tl = gsap.timeline();
-      tl.to(pos, { x: 3.8, z: 0.15, duration: 1.5, ease: 'power1.inOut' })
-        .to(pos, { x: 7.0, z: -0.35, duration: 1.8, ease: 'power1.inOut' });
+      gsap.to(pos, { x: 7.0, z: 1.5, duration: 3.0, ease: 'power1.inOut' });
     },
 
     /** 将指定索引及之前的步骤标记为 done */
@@ -808,13 +808,13 @@ export default {
       // 机械臂正上方的区块链
       this.initChain(scene);
 
-      // 3. 添加 AGV 运行轨迹：上料/检测共用引导线 → 分岔口 → 终点只有划痕线
+      // 3. 添加 AGV 运行轨迹：上料区 → 检测区 → 划痕区终点，全程一条直线（z = 1.5）
       // 履带主体(亮蓝色地板轨道, 不受光照影响)
-      // 只铺到分岔口(X:1.2)：范围 [-8.2, 1.2]，长度 9.4，中心点 x = -3.5
-      const trackGeo = new THREE.BoxGeometry(9.4, 0.02, 0.4); 
+      // 范围 [-8.2, 7.0]，长度 15.2，中心点 x = -0.6
+      const trackGeo = new THREE.BoxGeometry(15.2, 0.02, 0.4);
       const trackMat = new THREE.MeshBasicMaterial({ color: 0x42a5f5 });
       const track = new THREE.Mesh(trackGeo, trackMat);
-      track.position.set(-3.5, 0.02, 1.5);
+      track.position.set(-0.6, 0.02, 1.5);
       scene.add(track);
 
       // 放置一段引导线的辅助函数
@@ -827,27 +827,10 @@ export default {
         if (angleY) m.rotation.y = angleY;
         scene.add(m);
       };
-      // 共用引导线: 上料区(X:-7) → 检测区(X:0) → 分岔口(X:1.2)
+      // 共用引导线(金色): 上料区(X:-7) → 检测区(X:0) → 分岔口(X:1.2)
       tape(8.2, 0xffd700, -2.9, 1.5);
-      // 划痕线: 分岔口拐向唯一的终点支线, 每段下面垫蓝色地板轨道条
-      const laneSeg = (x1, z1, x2, z2, color) => {
-        const dx = x2 - x1, dz = z2 - z1;
-        const len = Math.sqrt(dx * dx + dz * dz) + 0.15; // 增加长度以防止拼接处留空
-        const ax = -Math.atan2(dz, dx);
-        // 亮蓝色地板轨道(不受光照影响)
-        const base = new THREE.Mesh(
-          new THREE.BoxGeometry(len, 0.02, 0.55),
-          new THREE.MeshBasicMaterial({ color: 0x42a5f5 })
-        );
-        base.position.set((x1 + x2) / 2, 0.02, (z1 + z2) / 2);
-        base.rotation.y = ax;
-        scene.add(base);
-        // 上面的引导色带
-        tape(len, color, (x1 + x2) / 2, (z1 + z2) / 2, ax);
-      };
-      // 划痕线(橙) - 终点唯一支线
-      laneSeg(1.2, 1.5, 3.8, 0.15, 0xe6a23c);
-      laneSeg(3.8, 0.15, 7.0, -0.35, 0xe6a23c);
+      // 划痕线(橙): 分岔口(X:1.2) → 终点(X:7.0)，与共用线共线
+      tape(5.8, 0xe6a23c, 4.1, 1.5);
 
       // 末端卸货区域块(只剩划痕区)
       const zone = (x, z, color) => {
@@ -858,7 +841,7 @@ export default {
         m.position.set(x, 0.033, z);
         scene.add(m);
       };
-      zone(7.0, -0.35, 0xe6a23c); // 划痕区
+      zone(7.0, 1.5, 0xe6a23c); // 划痕区
 
       // 地面文字标牌(划痕区)
       const labelTexture = (text, color) => {
@@ -891,7 +874,7 @@ export default {
         mesh.rotation.x = Math.PI / 2;
         scene.add(mesh);
       };
-      floorLabel('划痕区', '#E6A23C', 7.0, -0.35);
+      floorLabel('划痕区', '#E6A23C', 7.0, 1.5);
 
       // 使用普通变量存储 Three.js 核心对象及关节节点，避免 Vue 响应式污染
       let model = null;
@@ -910,8 +893,8 @@ export default {
         
         model.scale.set(2, 2, 2); // 放大模型的尺寸 (之前是 0.8)
         
-        // 向右旋转90度，让车头朝向右侧行驶方向
-        model.rotation.y = -Math.PI / 30;
+        // 车头正对行驶方向(+X)，与直线轨道保持一致
+        model.rotation.y = 0;
         
         scene.add(model);
       }, undefined, (error) => {
@@ -1057,88 +1040,184 @@ export default {
       animate();
     },
     // ==================== 机械臂上方的区块链 ====================
-    /** 在机械臂正上方搭一条悬浮链：链杆 + 预置历史区块 + 区块高度 HUD */
+    /** 在机械臂正上方搭一条悬浮链：链杆 + 预置历史区块 */
     initChain(scene) {
       const group = new THREE.Group();
       group.position.set(0, CHAIN_Y, 0);
       scene.add(group);
 
+      // 链杆：细长发光圆柱
       const rod = new THREE.Mesh(
-        new THREE.BoxGeometry(CHAIN_SLOT * CHAIN_MAX, 0.07, 0.07),
-        new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.75 })
+        new THREE.CylinderGeometry(0.035, 0.035, CHAIN_SLOT * CHAIN_MAX, 16),
+        new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.55 })
       );
+      rod.rotation.z = Math.PI / 2;
       group.add(rod);
 
-      // 区块高度 HUD：Sprite 始终朝向相机
-      const hud = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: this.makeChainTextTexture('区块高度 #' + this.blockHeight, '#e2f6ff', 1024, 200, 96),
-        transparent: true,
-        depthTest: false
-      }));
-      hud.scale.set(4.6, 0.9, 1);
-      hud.position.set(0, CHAIN_BLOCK / 2 + 1.15, 0);
-      hud.renderOrder = 10;
-      group.add(hud);
+      // 链旁说明标牌：让观众一眼看懂这排方块是“区块上链”
+      const label = this.makeLabelSprite('区块上链', { fontSize: 64, height: 0.62, border: '#22d3ee' });
+      label.position.set(-(CHAIN_SLOT * CHAIN_MAX) / 2 - 1.25, 0, 0);
+      group.add(label);
 
-      this._chain = { group, rod, hud, blocks: [] };
+      this._chain = { group, rod, blocks: [] };
       // 预置一串历史区块，让链一开始就是完整的
       for (let i = 0; i < CHAIN_MAX; i++) {
-        const height = this.blockHeight - (CHAIN_MAX - 1 - i);
-        this._chain.blocks.push(this.makeChainBlock(height, null));
+        this._chain.blocks.push(this.makeChainBlock(null));
       }
       this.layoutChain(false);
       // 链建好后补一次区域检查，避免初始化前已触发的步骤丢块
       this.checkZones();
     },
 
-    /** 文字贴图：深色底板 + 彩色描边 */
-    makeChainTextTexture(text, color, w, h, font) {
-      const cv = document.createElement('canvas');
-      cv.width = w;
-      cv.height = h;
-      const ctx = cv.getContext('2d');
-      ctx.fillStyle = 'rgba(8, 14, 22, 0.82)';
-      ctx.fillRect(6, 6, w - 12, h - 12);
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 6;
-      ctx.strokeRect(6, 6, w - 12, h - 12);
-      ctx.font = 'bold ' + font + 'px "Microsoft YaHei", sans-serif';
+    /** 生成一张带底板的文字贴图精灵（始终面向相机） */
+    makeLabelSprite(text, opts) {
+      const o = Object.assign({
+        fontSize: 64,
+        padX: 34,
+        padY: 16,
+        height: 0.62,
+        color: '#f8fafc',
+        border: '#22d3ee',
+        bg: 'rgba(9,16,28,0.88)'
+      }, opts || {});
+      const font = '700 ' + o.fontSize + 'px "Microsoft YaHei","PingFang SC",sans-serif';
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.font = font;
+      const w = Math.ceil(ctx.measureText(text).width) + o.padX * 2;
+      const h = o.fontSize + o.padY * 2 + 8;
+      canvas.width = w;
+      canvas.height = h;
+      ctx.font = font;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = color;
-      ctx.fillText(text, w / 2, h / 2 + 4);
-      const tex = new THREE.CanvasTexture(cv);
+
+      // 圆角底板 + 同色描边
+      const r = Math.min(20, h / 2 - 2);
+      ctx.beginPath();
+      ctx.moveTo(2 + r, 2);
+      ctx.lineTo(w - 2 - r, 2);
+      ctx.quadraticCurveTo(w - 2, 2, w - 2, 2 + r);
+      ctx.lineTo(w - 2, h - 2 - r);
+      ctx.quadraticCurveTo(w - 2, h - 2, w - 2 - r, h - 2);
+      ctx.lineTo(2 + r, h - 2);
+      ctx.quadraticCurveTo(2, h - 2, 2, h - 2 - r);
+      ctx.lineTo(2, 2 + r);
+      ctx.quadraticCurveTo(2, 2, 2 + r, 2);
+      ctx.closePath();
+      ctx.fillStyle = o.bg;
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = o.border;
+      ctx.stroke();
+
+      // 文字（带同色辉光）
+      ctx.shadowColor = o.border;
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = o.color;
+      ctx.fillText(text, w / 2, h / 2 + 2);
+
+      const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: tex,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false
+      }));
+      const k = o.height / h;
+      sprite.scale.set(w * k, h * k, 1);
+      sprite.renderOrder = 30;
+      return sprite;
     },
 
-    /** 创建一个区块：方块 + 顶部的 #高度 标签 */
-    makeChainBlock(height, zone) {
-      const color = zone ? zone.color : 0x64748b;
-      const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(CHAIN_BLOCK, CHAIN_BLOCK, CHAIN_BLOCK),
-        new THREE.MeshStandardMaterial({
-          color,
-          emissive: color,
-          emissiveIntensity: zone ? 0.55 : 0.12,
-          metalness: 0.2,
-          roughness: 0.45
-        })
-      );
-      const tag = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: this.makeChainTextTexture('#' + height, zone ? zone.css : '#cbd5e1', 512, 160, 84),
-        transparent: true,
-        depthTest: false
-      }));
-      tag.scale.set(1.6, 0.5, 1);
-      tag.position.set(0, CHAIN_BLOCK / 2 + 0.35, 0);
-      tag.renderOrder = 10;
-
+    /** 创建一个区块：深色金属外壳 + 铆钉面板 + 发光灯条/芯片 + 散热槽 + 发光棱线 + 底部光环 */
+    makeChainBlock(zone) {
+      const S = CHAIN_BLOCK;
+      const half = S / 2;
+      const hot = !!zone;
+      const accent = zone ? zone.color : 0x22d3ee;
       const holder = new THREE.Group();
-      holder.add(mesh);
-      holder.add(tag);
+
+      const shellMat = new THREE.MeshStandardMaterial({ color: 0x18212e, metalness: 0.85, roughness: 0.34 });
+      const plateMat = new THREE.MeshStandardMaterial({
+        color: 0x2c3b50,
+        metalness: 0.72,
+        roughness: 0.4,
+        emissive: hot ? accent : 0x000000,
+        emissiveIntensity: hot ? 0.35 : 0
+      });
+      const grooveMat = new THREE.MeshStandardMaterial({ color: 0x0a0f16, metalness: 0.4, roughness: 0.85 });
+      const glowMat = new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: hot ? 1 : 0.6 });
+      const lineMat = new THREE.LineBasicMaterial({ color: accent, transparent: true, opacity: hot ? 0.95 : 0.5 });
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: accent,
+        transparent: true,
+        opacity: hot ? 0.5 : 0.2,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+
+      // 外壳：硬朗小倒角金属块（不透明，避免像玻璃/果冻）
+      const shell = new THREE.Mesh(new RoundedBoxGeometry(S, S, S, 2, 0.07), shellMat);
+      holder.add(shell);
+
+      // 正面面板（+z，朝向相机）+ 四角铆钉
+      const front = new THREE.Mesh(new THREE.BoxGeometry(S * 0.84, S * 0.84, 0.03), plateMat);
+      front.position.z = half;
+      holder.add(front);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => {
+        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 10), grooveMat);
+        bolt.rotation.x = Math.PI / 2;
+        bolt.position.set(sx * S * 0.36, sy * S * 0.36, half + 0.03);
+        holder.add(bolt);
+      });
+
+      // 正面：状态灯条 + 三条数据灯条 + 核心芯片
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(S * 0.62, 0.035, 0.02), glowMat);
+      topBar.position.set(0, S * 0.31, half + 0.03);
+      holder.add(topBar);
+      for (let i = 0; i < 3; i++) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(S * (0.46 - i * 0.09), 0.05, 0.02), glowMat);
+        bar.position.set(-S * 0.1, S * 0.13 - i * 0.13, half + 0.03);
+        holder.add(bar);
+      }
+      const chip = new THREE.Mesh(new THREE.BoxGeometry(S * 0.2, S * 0.2, 0.03), glowMat);
+      chip.position.set(S * 0.25, -S * 0.2, half + 0.035);
+      holder.add(chip);
+
+      // 顶面：散热槽 + 状态指示灯
+      for (let i = 0; i < 5; i++) {
+        const slot = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, S * 0.66), grooveMat);
+        slot.position.set((i - 2) * 0.13, half + 0.005, 0);
+        holder.add(slot);
+      }
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.16), glowMat);
+      lamp.position.set(-S * 0.3, half + 0.02, S * 0.3);
+      holder.add(lamp);
+
+      // 两侧面板
+      [-1, 1].forEach(sx => {
+        const side = new THREE.Mesh(new THREE.BoxGeometry(0.03, S * 0.84, S * 0.84), plateMat);
+        side.position.x = sx * half;
+        holder.add(side);
+      });
+
+      // 发光棱线
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(S, S, S)),
+        lineMat
+      );
+      holder.add(edges);
+
+      // 底部光环
+      const halo = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.7, 48), haloMat);
+      halo.rotation.x = -Math.PI / 2;
+      halo.position.y = -half + 0.02;
+      holder.add(halo);
+
       this._chain.group.add(holder);
-      return { holder, mesh, tag, height, zone };
+      return { holder, mesh: shell, zone };
     },
 
     /** 把链上的区块重新排到以机械臂为中轴的位置 */
@@ -1176,30 +1255,13 @@ export default {
       });
     },
 
-    /** 刷新链上方的区块高度 HUD，出新块时放大闪烁 */
-    refreshChainHud(flash) {
-      const hud = this._chain && this._chain.hud;
-      if (!hud) return;
-      if (hud.material.map) hud.material.map.dispose();
-      hud.material.map = this.makeChainTextTexture(
-        '区块高度 #' + this.blockHeight,
-        flash ? '#fde68a' : '#e2f6ff',
-        1024, 200, 96
-      );
-      hud.material.needsUpdate = true;
-      if (flash) {
-        gsap.fromTo(hud.scale, { x: 5.3, y: 1.04 }, { x: 4.6, y: 0.9, duration: 0.8, ease: 'power2.out' });
-      }
-    },
-
-    /** 到达一个区域：区块高度 +1，链上追加一个带颜色标记的新区块 */
+    /** 到达一个区域：链上追加一个带颜色标记的新区块 */
     mintBlock(zoneIdx) {
       const zone = ZONE_META[zoneIdx];
       if (!zone || !this._chain) return;
-      this.blockHeight += 1;
 
       const blocks = this._chain.blocks;
-      const block = this.makeChainBlock(this.blockHeight, zone);
+      const block = this.makeChainBlock(zone);
       // 新块从链的右端上方落入
       block.holder.position.set((blocks.length / 2) * CHAIN_SLOT, 1.8, 0);
       block.holder.scale.set(0.2, 0.2, 0.2);
@@ -1211,8 +1273,24 @@ export default {
       this.layoutChain(true);
       gsap.to(block.holder.position, { y: 0, duration: 0.7, ease: 'bounce.out' });
       gsap.to(block.holder.scale, { x: 1, y: 1, z: 1, duration: 0.6, ease: 'back.out(1.6)' });
-      this.refreshChainHud(true);
-      console.log('[Chain] 到达「' + zone.name + '」→ 区块高度 #' + this.blockHeight);
+
+      // 出块提示：新区块落位后，上方弹出大号“区块 +1”，停留后淡出
+      const tip = this.makeLabelSprite('区块 +1', {
+        fontSize: 104,
+        padX: 40,
+        padY: 20,
+        height: 0.86,
+        border: zone.css,
+        color: '#ffffff'
+      });
+      tip.position.set(0, 1.0, 0);
+      tip.material.opacity = 0;
+      block.holder.add(tip);
+      gsap.to(tip.material, { opacity: 1, duration: 0.35, delay: 0.65, ease: 'power2.out' });
+      gsap.to(tip.position, { y: 1.12, duration: 0.5, delay: 0.65, ease: 'power2.out' });
+      gsap.to(tip.material, { opacity: 0, duration: 0.6, delay: 2.8, ease: 'power1.in' });
+      gsap.to(tip.position, { y: 1.28, duration: 0.6, delay: 2.8, ease: 'power1.in' });
+      console.log('[Chain] 到达「' + zone.name + '」→ 出块');
     },
 
     /** 检查三个区域是否已到达：到达上料区 / 检测完成 / 分拣已完成 */
