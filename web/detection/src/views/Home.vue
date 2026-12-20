@@ -21,6 +21,7 @@
       <div class="nav-menu">
         <el-menu
           :default-active="$route.path"
+          :default-openeds="defaultOpeneds"
           :collapse="isCollapse"
           :collapse-transition="false"
           background-color="#0a1028"
@@ -29,6 +30,22 @@
           class="blockchain-menu"
           router
         >
+          <!-- 全流程导览（情景导入） -->
+          <el-submenu index="tour">
+            <template slot="title">
+              <i class="el-icon-video-camera menu-icon"></i>
+              <span class="menu-text">全流程导览</span>
+            </template>
+            <el-menu-item index="/tour/process-3d" class="submenu-item">
+              <i class="el-icon-view submenu-icon"></i>
+              <span>生产全流程 3D</span>
+            </el-menu-item>
+            <el-menu-item index="/tour/defect-chain" class="submenu-item">
+              <i class="el-icon-share submenu-icon"></i>
+              <span>缺陷链上存证</span>
+            </el-menu-item>
+          </el-submenu>
+
           <!-- 数据中台 -->
           <el-submenu index="data-center">
             <template slot="title">
@@ -245,6 +262,7 @@ export default {
       isCollapse: false,
       asideWidth: '260px',
       collapseIcon: 'el-icon-s-fold',
+      defaultOpeneds: ['tour'],
       title: '链证溯源系统',
       blockchainStatus: 'normal',
       lastUpdateTime: '',

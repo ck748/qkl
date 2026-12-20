@@ -242,8 +242,8 @@ export default {
                 localStorage.setItem('useradmin1', JSON.stringify(this.user))
                 localStorage.setItem("useradmin", JSON.stringify(res.data.data))
                 this.$message.success('登录成功')
-                // 登录后直接进入设备管理页面
-                this.$router.push('/device-manager')
+                // 登录后直接进入「全流程导览」第一个页面（情景导入）
+                this.$router.push('/tour/process-3d')
               } else {
                 this.$message.error(res.data.message)
               }

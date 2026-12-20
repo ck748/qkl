@@ -66,6 +66,14 @@
   height: calc(100vh - 128px) !important;
 }
 
+/* 全流程导览（情景导入）：零内边距，标题栏 + 3D 画面铺满内容区（页头 65 + 页脚 65 = 130） */
+.content-container > .tour-stage {
+  padding: 0 !important;
+  height: calc(100vh - 130px) !important;
+  min-height: calc(100vh - 130px) !important;
+  overflow: hidden;
+}
+
 /* 数据标注：内部自带滚动窗口 */
 .content-container > .scroll-window {
   padding: 0 !important;

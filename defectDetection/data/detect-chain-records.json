@@ -15,6 +15,39 @@
   "blockNumber" : 269,
   "storeTime" : "2026-12-17 17:01:33"
 }, {
+  "key" : "pending:annotated_camera_20261215_123151_992_5b0bd39e.jpg",
+  "workpieceNo" : "SN-20261219-001",
+  "reviewed" : true,
+  "reviewedTime" : null,
+  "onChain" : false,
+  "createdAt" : "2026-12-19 10:36:51",
+  "source" : "pending",
+  "imageName" : "annotated_camera_20261215_123151_992_5b0bd39e.jpg",
+  "imageUrl" : "/api/annotation/files/annotated_camera_20261215_123151_992_5b0bd39e.jpg",
+  "defectCategory" : "采集原图（未经检测）"
+}, {
+  "key" : "pending:camera_20261215_121753_845_95fe5976.jpg",
+  "workpieceNo" : "SN-20261219-003",
+  "reviewed" : true,
+  "reviewedTime" : null,
+  "onChain" : false,
+  "createdAt" : "2026-12-19 10:36:51",
+  "source" : "pending",
+  "imageName" : "camera_20261215_121753_845_95fe5976.jpg",
+  "imageUrl" : "/api/annotation/files/camera_20261215_121753_845_95fe5976.jpg",
+  "defectCategory" : "采集原图（未经检测）"
+}, {
+  "key" : "pending:camera_20261215_123151_992_5b0bd39e.jpg",
+  "workpieceNo" : "SN-20261219-002",
+  "reviewed" : true,
+  "reviewedTime" : null,
+  "onChain" : false,
+  "createdAt" : "2026-12-19 10:36:51",
+  "source" : "pending",
+  "imageName" : "camera_20261215_123151_992_5b0bd39e.jpg",
+  "imageUrl" : "/api/annotation/files/camera_20261215_123151_992_5b0bd39e.jpg",
+  "defectCategory" : "采集原图（未经检测）"
+}, {
   "key" : "pending:camera_20261217_193015_814_2c8c2340.jpg",
   "workpieceNo" : "SN-20261217-003",
   "reviewed" : true,
@@ -66,6 +99,17 @@
   "storeTime" : "2026-12-17 20:22:21",
   "consortiumSynced" : false,
   "consortiumError" : null
+}, {
+  "key" : "pending:camera_20261215_121534_672_7af5505c.jpg",
+  "workpieceNo" : "SN-20261219-004",
+  "reviewed" : true,
+  "reviewedTime" : null,
+  "onChain" : false,
+  "createdAt" : "2026-12-19 10:36:51",
+  "source" : "pending",
+  "imageName" : "camera_20261215_121534_672_7af5505c.jpg",
+  "imageUrl" : "/api/annotation/files/camera_20261215_121534_672_7af5505c.jpg",
+  "defectCategory" : "采集原图（未经检测）"
 }, {
   "key" : "pending:camera_20261217_151149_024_dc04cad8.jpg",
   "workpieceNo" : "SN-20261217-001",
