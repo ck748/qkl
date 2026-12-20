@@ -77,24 +77,48 @@
           </div>
         </div>
 
-        <!-- 实时上链曲线 -->
-        <div class="realtime-chart">
-          <div class="chart-header">
-            <h4>实时上链趋势</h4>
-            <div class="chart-controls">
-              <div class="time-range">
-                <span 
-                  v-for="range in timeRanges" 
-                  :key="range.value"
-                  :class="{active: currentRange === range.value}"
-                  @click="changeRange(range.value)"
-                >
-                  {{ range.label }}
-                </span>
+        <!-- 最近上链交易流水 -->
+        <div class="tx-feed">
+          <div class="feed-header">
+            <h4>最近上链交易流水</h4>
+            <div class="feed-filter">
+              <span
+                v-for="f in feedFilters"
+                :key="f.value"
+                :class="{active: feedChain === f.value}"
+                @click="feedChain = f.value"
+              >
+                {{ f.label }}
+              </span>
+            </div>
+          </div>
+          <div class="feed-body">
+            <div v-if="!filteredFeed.length" class="feed-empty">
+              {{ txFeedLoading ? '正在从链上读取交易…' : '最近区块暂无交易' }}
+            </div>
+            <div v-else class="feed-list">
+              <div
+                class="feed-item"
+                v-for="tx in filteredFeed"
+                :key="tx.key"
+                @click="selectFeedBlock(tx)"
+              >
+                <div class="feed-top">
+                  <span class="feed-chain" :class="tx.chain">{{ tx.chainLabel }}</span>
+                  <span class="feed-block">#{{ tx.blockNumber }}</span>
+                  <span class="feed-time">{{ formatBlockTime(tx.timestamp) }}</span>
+                  <span class="feed-status" :class="tx.statusClass">{{ tx.statusText }}</span>
+                </div>
+                <div class="feed-main">
+                  <span class="feed-method">{{ tx.methodLabel }}</span>
+                  <span class="feed-params" v-if="tx.paramPreview.length">
+                    <span class="feed-param" v-for="p in tx.paramPreview" :key="p.name">{{ p.name }}={{ p.value }}</span>
+                  </span>
+                </div>
+                <div class="feed-hash">{{ tx.hashShort }}</div>
               </div>
             </div>
           </div>
-          <div id="chainChart" class="chart-container"></div>
         </div>
       </div>
 
@@ -416,7 +440,6 @@
 </template>
 
 <script>
-import * as echarts from 'echarts';
 import axios from 'axios';
 
 export default {
@@ -482,18 +505,20 @@ export default {
       
       // 查询相关
       queryId: '',
-      currentRange: '1h',
       selectedBlock: null,
       traceResult: null,
       recentQueries: [],
       
-      // 时间范围选项
-      timeRanges: [
-        { label: '1小时', value: '1h' },
-        { label: '24小时', value: '24h' },
-        { label: '7天', value: '7d' },
-        { label: '30天', value: '30d' }
+      // 最近上链交易流水（真实链上交易）
+      txFeed: [],
+      txFeedLoading: false,
+      feedChain: 'all',
+      feedFilters: [
+        { label: '全部', value: 'all' },
+        { label: '私有链', value: 'private' },
+        { label: '联盟链', value: 'consortium' }
       ],
+      txDetailCache: {},
       
       // 示例产品ID - 改为SN-数字数字-数字数字格式
       examples: ['SN-45-23', 'SN-92-72', 'SN-67-34', 'SN-81-56'],
@@ -502,41 +527,33 @@ export default {
       chain1Blocks: [],
       chain2Blocks: [],
       
-      // 图表实例
-      chainChart: null,
-      
-      // 图表数据
-      chartData: [],
-      
       // 定时器
       timeInterval: null,
       dataStreamInterval: null,
       messageTimer: null,
-      chartUpdateTimer: null,
       
     };
   },
   created() {
     this.fetchOverview();
     this.fetchBlocks();
-    this.fetchTrend();
+    this.fetchTxFeed();
   },
   mounted() {
     this.initTime();
-    this.initCharts();
     this.initParticles();
     this.startPolling();
     this.loadRecentQueries();
-    
-    // 窗口大小调整监听
-    window.addEventListener('resize', this.handleResize);
   },
   beforeUnmount() {
     this.clearIntervals();
-    if (this.chainChart) {
-      this.chainChart.dispose();
+  },
+  computed: {
+    // 按链筛选后的交易流水
+    filteredFeed() {
+      if (this.feedChain === 'all') return this.txFeed;
+      return this.txFeed.filter(tx => tx.chain === this.feedChain);
     }
-    window.removeEventListener('resize', this.handleResize);
   },
   methods: {
     // 拉取大屏总览（真实链数据）
@@ -597,38 +614,93 @@ export default {
       }).catch(() => {});
     },
     
-    // 拉取上链趋势
-    fetchTrend() {
-      axios.get('/api/chain/dashboard/trend', { params: { chain: 'private', range: this.currentRange } }).then(res => {
-        if (res.data && res.data.code === 200 && res.data.data) {
-          this.applyTrend(res.data.data);
-        }
-      }).catch(() => {});
-    },
-    
-    // 应用趋势数据到图表
-    applyTrend(d) {
-      const points = d.points || [];
-      this.chartData = points.map(p => p.txs);
-      const labels = points.map(p => this.formatTrendLabel(p.t, d.bucketMinutes));
-      if (this.chainChart) {
-        this.chainChart.setOption({
-          xAxis: { data: labels },
-          series: [{ data: this.chartData }]
+    // 拉取最近上链交易流水（真实链上交易，按区块时间倒序）
+    fetchTxFeed() {
+      const chains = ['private', 'consortium'];
+      this.txFeedLoading = true;
+      Promise.all(chains.map(chain =>
+        axios.get('/api/chain/dashboard/blocks', { params: { chain, limit: 10 } })
+          .then(res => {
+            if (!res.data || res.data.code !== 200 || !res.data.data) return [];
+            return res.data.data.filter(b => b && b.txCount > 0);
+          })
+          .catch(() => [])
+      )).then(groups => {
+        const pending = [];
+        groups.forEach((blocks, i) => {
+          blocks.forEach(b => {
+            const key = chains[i] + ':' + b.number;
+            if (this.txDetailCache[key]) return;
+            pending.push({ key, chain: chains[i], number: b.number, timestamp: b.timestamp });
+          });
         });
-      }
+        if (!pending.length) {
+          this.txFeedLoading = false;
+          this.rebuildTxFeed();
+          return null;
+        }
+        return Promise.all(pending.map(item =>
+          axios.get('/api/chain/dashboard/block', { params: { chain: item.chain, number: item.number } })
+            .then(res => {
+              if (res.data && res.data.code === 200 && res.data.data) {
+                this.$set(this.txDetailCache, item.key, {
+                  chain: item.chain,
+                  number: item.number,
+                  timestamp: item.timestamp,
+                  transactions: res.data.data.transactions || []
+                });
+              }
+            })
+            .catch(() => {})
+        )).then(() => {
+          this.txFeedLoading = false;
+          this.rebuildTxFeed();
+        });
+      }).catch(() => {
+        this.txFeedLoading = false;
+      });
     },
     
-    // 趋势时间标签
-    formatTrendLabel(t, bucketMinutes) {
-      const diff = Math.max(0, Math.round((Date.now() - t) / 60000));
-      if (bucketMinutes >= 1440) {
-        return `${Math.round(diff / 1440)}天前`;
-      }
-      if (bucketMinutes >= 60) {
-        return `${Math.round(diff / 60)}小时前`;
-      }
-      return `${diff}分前`;
+    // 由已缓存的区块交易重建流水列表
+    rebuildTxFeed() {
+      const rows = [];
+      Object.keys(this.txDetailCache).forEach(key => {
+        const blk = this.txDetailCache[key];
+        (blk.transactions || []).forEach((tx, idx) => {
+          rows.push(this.buildFeedRow(blk, tx, idx));
+        });
+      });
+      rows.sort((a, b) => b.timestamp - a.timestamp);
+      this.txFeed = rows.slice(0, 40);
+    },
+    
+    // 组装单条流水
+    buildFeedRow(blk, tx, idx) {
+      const params = tx.params || [];
+      const status = tx.status;
+      const short = v => {
+        const s = String(v == null ? '' : v);
+        return s.length > 26 ? s.slice(0, 26) + '…' : s;
+      };
+      return {
+        key: blk.chain + '-' + blk.number + '-' + (tx.hash || idx),
+        chain: blk.chain,
+        chainLabel: blk.chain === 'consortium' ? '联盟链' : '私有链',
+        blockNumber: blk.number,
+        timestamp: blk.timestamp,
+        methodLabel: (tx.contract ? tx.contract + '.' : '') + (tx.method || '未知方法'),
+        paramPreview: params.slice(0, 3).map(p => ({ name: p.name, value: short(p.value) })),
+        hashShort: (tx.hash || '').slice(0, 20),
+        statusClass: status === 0 ? 'ok' : (status == null || status < 0 ? 'unknown' : 'fail'),
+        statusText: status === 0 ? '成功' : (status == null || status < 0 ? '未知' : '失败')
+      };
+    },
+    
+    // 点击流水定位到对应区块
+    selectFeedBlock(tx) {
+      const list = tx.chain === 'consortium' ? this.chain2Blocks : this.chain1Blocks;
+      const hit = (list || []).find(b => b.number === tx.blockNumber);
+      this.inspectBlock(hit || { number: tx.blockNumber, chain: tx.chain, timestamp: tx.timestamp, txCount: 0 });
     },
     
     // 显示消息
@@ -661,127 +733,7 @@ export default {
       this.timeInterval = setInterval(updateTime, 1000);
     },
     
-    // 初始化图表 - 平滑波动
-    initCharts() {
-      const chartDom = document.getElementById('chainChart');
-      if (!chartDom) return;
-      
-      this.chainChart = echarts.init(chartDom);
-      
-      // 图表数据由 /api/chain/dashboard/trend 真实统计填充
-      this.chartData = Array.from({ length: 60 }, () => 0);
-      
-      const option = {
-        backgroundColor: 'transparent',
-        animation: true,
-        animationDuration: 1000,
-        animationEasing: 'cubicOut',
-        grid: {
-          left: '3%',
-          right: '3%',
-          top: '15%',
-          bottom: '10%',
-          containLabel: true
-        },
-        xAxis: {
-          type: 'category',
-          boundaryGap: false,
-          data: Array.from({ length: 60 }, (_, i) => `${i}分前`),
-          axisLine: {
-            lineStyle: {
-              color: 'rgba(10, 102, 204, 0.3)'
-            }
-          },
-          axisLabel: {
-            color: 'rgba(0, 0, 0, 0.6)',
-            fontSize: 11
-          },
-          splitLine: {
-            show: false
-          }
-        },
-        yAxis: {
-          type: 'value',
-          name: '上链数/分钟',
-          nameTextStyle: {
-            color: 'rgba(0, 0, 0, 0.5)',
-            fontSize: 12
-          },
-          min: 0,
-          axisLine: {
-            show: false
-          },
-          axisLabel: {
-            color: 'rgba(0, 0, 0, 0.6)',
-            fontSize: 11
-          },
-          splitLine: {
-            lineStyle: {
-              color: 'rgba(10, 102, 204, 0.1)',
-              type: 'dashed'
-            }
-          }
-        },
-        series: [{
-          type: 'line',
-          data: this.chartData,
-          smooth: true,
-          symbol: 'circle',
-          symbolSize: 3,
-          lineStyle: {
-            width: 2,
-            color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [{
-              offset: 0,
-              color: '#0a66cc'
-            }, {
-              offset: 1,
-              color: '#0066ff'
-            }])
-          },
-          itemStyle: {
-            color: '#0a66cc'
-          },
-          areaStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{
-              offset: 0,
-              color: 'rgba(10, 102, 204, 0.2)'
-            }, {
-              offset: 1,
-              color: 'rgba(10, 102, 204, 0.02)'
-            }])
-          },
-          markPoint: {
-            symbol: 'circle',
-            symbolSize: 5,
-            itemStyle: {
-              color: '#00a86b'
-            },
-            label: {
-              show: false
-            },
-            data: [
-              { type: 'max', name: '最高值' },
-              { type: 'min', name: '最低值' }
-            ]
-          }
-        }],
-        tooltip: {
-          trigger: 'axis',
-          backgroundColor: 'rgba(255, 255, 255, 0.95)',
-          borderColor: 'rgba(10, 102, 204, 0.3)',
-          textStyle: {
-            color: '#333'
-          },
-          formatter: (params) => {
-            const data = params[0];
-            return `时间: ${data.name}<br/>交易数: ${data.value}`;
-          }
-        }
-      };
-      
-      this.chainChart.setOption(option);
-    },
-    
+
     // 初始化粒子效果
     initParticles() {
       const container = this.$refs.particlesContainer;
@@ -815,7 +767,7 @@ export default {
         this.fetchBlocks();
         this.pollTick++;
         if (this.pollTick % 6 === 0) {
-          this.fetchTrend();
+          this.fetchTxFeed();
         }
       }, 10000);
     },
@@ -825,16 +777,9 @@ export default {
       if (this.timeInterval) clearInterval(this.timeInterval);
       if (this.dataStreamInterval) clearInterval(this.dataStreamInterval);
       if (this.messageTimer) clearTimeout(this.messageTimer);
-      if (this.chartUpdateTimer) clearInterval(this.chartUpdateTimer);
     },
     
-    // 处理窗口大小变化
-    handleResize() {
-      if (this.chainChart) {
-        this.chainChart.resize();
-      }
-    },
-    
+
     // 刷新数据
     refreshData() {
       this.syncProgress = 0;
@@ -843,7 +788,7 @@ export default {
       // 触发一次真实数据拉取
       this.fetchOverview();
       this.fetchBlocks();
-      this.fetchTrend();
+      this.fetchTxFeed();
       const syncInterval = setInterval(() => {
         this.syncProgress += 20;
         if (this.syncProgress >= 100) {
@@ -905,13 +850,7 @@ export default {
       };
     },
     
-    // 切换时间范围
-    changeRange(range) {
-      this.currentRange = range;
-      this.fetchTrend();
-      this.showMessageFn(`切换到${range}数据范围`, 'info');
-    },
-    
+
     // 检查区块 - 拉取真实交易详情（ABI 解码）
     inspectBlock(block) {
       this.selectedBlock = { ...block, transactions: null };
@@ -1530,33 +1469,33 @@ export default {
   color: #ff9900;
 }
 
-.light-theme .realtime-chart {
+.light-theme .tx-feed {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
 }
 
-.light-theme .chart-header {
+.light-theme .feed-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 15px;
+  margin-bottom: 12px;
   flex-shrink: 0;
 }
 
-.light-theme .chart-header h4 {
+.light-theme .feed-header h4 {
   margin: 0;
   font-size: 14px;
   color: #333;
 }
 
-.light-theme .time-range {
+.light-theme .feed-filter {
   display: flex;
   gap: 8px;
 }
 
-.light-theme .time-range span {
+.light-theme .feed-filter span {
   padding: 4px 8px;
   font-size: 11px;
   color: rgba(0, 0, 0, 0.5);
@@ -1565,18 +1504,143 @@ export default {
   transition: all 0.3s ease;
 }
 
-.light-theme .time-range span.active {
+.light-theme .feed-filter span.active {
   background: rgba(10, 102, 204, 0.15);
   color: #0a66cc;
 }
 
-.light-theme .time-range span:hover {
+.light-theme .feed-filter span:hover {
   color: #0a66cc;
 }
 
-.light-theme .chart-container {
+.light-theme .feed-body {
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.light-theme .feed-empty {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12.5px;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.light-theme .feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.light-theme .feed-item {
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: rgba(10, 102, 204, 0.05);
+  border: 1px solid rgba(10, 102, 204, 0.12);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.light-theme .feed-item:hover {
+  background: rgba(10, 102, 204, 0.1);
+  border-color: rgba(10, 102, 204, 0.35);
+  transform: translateX(2px);
+}
+
+.light-theme .feed-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-size: 11.5px;
+}
+
+.light-theme .feed-chain {
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  color: #0a66cc;
+  background: rgba(10, 102, 204, 0.12);
+}
+
+.light-theme .feed-chain.consortium {
+  color: #009a66;
+  background: rgba(0, 154, 102, 0.12);
+}
+
+.light-theme .feed-block {
+  font-weight: 600;
+  color: #0a66cc;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+.light-theme .feed-time {
+  color: rgba(0, 0, 0, 0.5);
+}
+
+.light-theme .feed-status {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+}
+
+.light-theme .feed-status.ok {
+  color: #009a66;
+  background: rgba(0, 154, 102, 0.12);
+}
+
+.light-theme .feed-status.fail {
+  color: #ff4d4d;
+  background: rgba(255, 77, 77, 0.12);
+}
+
+.light-theme .feed-status.unknown {
+  color: #ff9900;
+  background: rgba(255, 153, 0, 0.12);
+}
+
+.light-theme .feed-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.light-theme .feed-method {
+  font-weight: 600;
+  color: #333;
+  word-break: break-all;
+}
+
+.light-theme .feed-params {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.light-theme .feed-param {
+  padding: 0 5px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.05);
+  color: rgba(0, 0, 0, 0.65);
+  font-size: 11px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.light-theme .feed-hash {
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: rgba(0, 0, 0, 0.4);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  word-break: break-all;
 }
 
 /* 中间面板 - 区块链可视化 */
