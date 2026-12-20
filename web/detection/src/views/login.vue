@@ -72,25 +72,37 @@
             ref="loginRef"
             label-position="top"
             class="login-form"
+            autocomplete="off"
             @submit.native.prevent
+            @keydown.native="userTouched = true"
+            @paste.native="userTouched = true"
+            @compositionstart.native="userTouched = true"
           >
             <el-form-item label="账号" prop="account">
               <el-input
+                ref="accountInput"
                 prefix-icon="el-icon-user"
                 placeholder="请输入账号"
                 v-model="user.account"
                 class="login-input"
+                autocomplete="off"
+                :readonly="autofillLock"
+                @focus="unlockAutofill"
                 @keyup.enter.native="login"
               ></el-input>
             </el-form-item>
 
             <el-form-item label="密码" prop="pwd">
               <el-input
+                ref="pwdInput"
                 prefix-icon="el-icon-lock"
                 show-password
                 placeholder="请输入密码"
                 v-model="user.pwd"
                 class="login-input"
+                autocomplete="new-password"
+                :readonly="autofillLock"
+                @focus="unlockAutofill"
                 @keyup.enter.native="login"
               ></el-input>
             </el-form-item>
@@ -111,7 +123,6 @@
             </el-form-item>
 
             <div class="form-meta">
-              <el-checkbox v-model="remember" class="remember">记住账号</el-checkbox>
               <span class="forget-password" @click="handleForgetPass">忘记密码？</span>
             </div>
 
@@ -179,7 +190,9 @@ export default {
 
     return {
       loading: false,
-      remember: false,
+      // 防浏览器自动填充：初始只读，聚焦后解锁
+      autofillLock: true,
+      userTouched: false,
       panelBg,
       pageBg,
       forgetUserForm: {},
@@ -187,8 +200,8 @@ export default {
       code: '',
       user: {
         code: '',
-        account: 'admin1',
-        pwd: '123456',
+        account: '',
+        pwd: '',
         id: 1,
         name: 'admin',
         phoneNumber: '123456789',
@@ -208,14 +221,33 @@ export default {
     }
   },
   mounted() {
-    const savedAccount = localStorage.getItem(REMEMBER_KEY)
-    if (savedAccount) {
-      this.user.account = savedAccount
-      this.remember = true
-    }
-    localStorage.setItem('useradmin1', JSON.stringify(this.user))
+    // 不预填账号密码：清除历史「记住账号」遗留数据，并兜底清掉浏览器自动填充
+    localStorage.removeItem(REMEMBER_KEY)
+    this.user.account = ''
+    this.user.pwd = ''
+    this.clearAutofill()
   },
   methods: {
+    // 聚焦后解除只读，允许正常输入
+    unlockAutofill() {
+      this.autofillLock = false
+    },
+    // 兜底清除浏览器自带的账号密码自动填充（用户已手动输入则不再干预）
+    clearAutofill() {
+      const clear = () => {
+        if (this.userTouched) return
+        ['accountInput', 'pwdInput'].forEach(ref => {
+          const comp = this.$refs[ref]
+          const el = comp && comp.$el ? comp.$el.querySelector('input') : null
+          if (!el || !el.value || document.activeElement === el) return
+          el.value = ''
+          el.dispatchEvent(new Event('input', { bubbles: true }))
+        })
+      }
+      this.$nextTick(clear);
+      const delays = [200, 600, 1200, 2500];
+      delays.forEach(ms => setTimeout(clear, ms));
+    },
     handleForgetPass() {
       this.forgetUserForm = {}
       this.forgetPassDialogVis = true
@@ -234,11 +266,6 @@ export default {
           axios.post('api/login/in', { account: account, pwd: pwd })
             .then(res => {
               if (res.data.code === 200) {
-                if (this.remember) {
-                  localStorage.setItem(REMEMBER_KEY, account)
-                } else {
-                  localStorage.removeItem(REMEMBER_KEY)
-                }
                 localStorage.setItem('useradmin1', JSON.stringify(this.user))
                 localStorage.setItem("useradmin", JSON.stringify(res.data.data))
                 this.$message.success('登录成功')
@@ -676,27 +703,12 @@ export default {
   letter-spacing: 2px;
 }
 
-/* 记住账号 / 忘记密码 */
+/* 忘记密码 */
 .form-meta {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   margin: 2px 0 18px;
-}
-
-.remember ::v-deep .el-checkbox__label {
-  font-size: 13.5px;
-  color: #475569;
-}
-
-.remember ::v-deep .el-checkbox__input.is-checked .el-checkbox__inner,
-.remember ::v-deep .el-checkbox__input.is-indeterminate .el-checkbox__inner {
-  background-color: #2563eb;
-  border-color: #2563eb;
-}
-
-.remember ::v-deep .el-checkbox__input.is-checked + .el-checkbox__label {
-  color: #2563eb;
 }
 
 .forget-password {
