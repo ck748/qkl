@@ -109,6 +109,98 @@ def collect_files():
     return docs
 
 
+BLANK_LINE = re.compile(r'\n[ \t]*\n')
+LANG_OF = {"java": "java", "vue": "vue", "js": "javascript", "ts": "typescript", "json": "json",
+           "xml": "xml", "yaml": "yaml", "yml": "yaml", "py": "python", "sql": "sql",
+           "md": "markdown", "html": "html", "css": "css", "scss": "scss", "sh": "bash",
+           "properties": "properties", "txt": "text"}
+
+
+def compact_code(content):
+    """压缩代码中的空行：扣子知识库按 chunk_strategy.separator(\n\n) 切片，
+    代码空行会让切片碎成几十字符的小段（甚至只剩文件标题行），必须消除块内 \n\n。"""
+    content = content.replace("\r\n", "\n").replace("\r", "\n")
+    prev = None
+    while prev != content:
+        prev = content
+        content = BLANK_LINE.sub("\n", content)
+    return content
+
+
+def lang_of(rel):
+    ext = rel.rsplit(".", 1)[-1].lower() if "." in rel else ""
+    return LANG_OF.get(ext, "text")
+
+
+def build_api_index(files):
+    """扫描后端 Controller 生成接口总览，专门应对“项目有哪些接口”这类泛问。"""
+    mapping = re.compile(r'@(Get|Post|Put|Delete|Patch|Request)Mapping\s*(?:\(([^)]*)\))?')
+    pathlit = re.compile(r'["\']([^"\']*)["\']')
+    method_sig = re.compile(r'^\s*(?:public|protected)\s+[^=;{]*?\b([A-Za-z_][A-Za-z0-9_]*)\s*\(')
+    rows = []
+    for rel, content in files:
+        if not rel.startswith("defectDetection/src/main/java/") or not rel.endswith(".java"):
+            continue
+        if "Controller" not in os.path.basename(rel) or rel.endswith("ControllerAdvice.java"):
+            continue
+        lines = content.replace("\r\n", "\n").split("\n")
+        class_paths = [""]
+        pending = None
+        for i, line in enumerate(lines):
+            s = line.strip()
+            m = mapping.search(s)
+            if m and s.startswith("@"):
+                verb, args = m.group(1), m.group(2) or ""
+                paths = pathlit.findall(args) or [""]
+                nm = re.search(r'method\s*=\s*RequestMethod\.(\w+)', args)
+                http = nm.group(1) if nm else ("ANY" if verb == "Request" else verb.upper())
+                # 向下找第一条非空非注解行：含 class 则是类级映射，否则是方法级映射
+                nxt = ""
+                for l2 in lines[i + 1:i + 8]:
+                    t = l2.strip()
+                    if t and not t.startswith("@") and not t.startswith("//") and not t.startswith("*"):
+                        nxt = t
+                        break
+                if "class " in nxt:
+                    class_paths = paths
+                else:
+                    pending = (http, paths)
+                continue
+            sm = method_sig.match(line)
+            if sm and pending is not None:
+                http, paths = pending
+                for cp in class_paths:
+                    for p in paths:
+                        full = (cp.rstrip("/") + "/" + p.lstrip("/")) if cp or p else "/"
+                        rows.append((os.path.basename(rel)[:-5], http, full, sm.group(1)))
+                pending = None
+    # 扣子知识库按段落切片（约 700 字符/片）且默认只召回少量高分片：
+    # 首段必须自包含、能独立回答“项目有哪些接口”（一个片内装下全部 Controller 名单），
+    # 后续每个 Controller 独立成段（自带中文引导语 + 接口表），互不粘连。
+    by_cls = {}
+    for cls, http, full, method in rows:
+        by_cls.setdefault(cls, []).append(full)
+    names = "、".join(by_cls.keys())
+    head = ("# DefectDetection 项目接口总览（项目有哪些接口/接口清单）\n"
+            "本项目后端共 %d 个 Controller、%d 个 REST 接口，全部 Controller：%s。各 Controller 的接口路径见本文后续各段，只依据本清单回答，不要引用 Dify 等第三方接口。"
+            % (len(by_cls), len(rows), names))
+    paras = [head]
+    last_cls = None
+    for cls, http, full, method in rows:
+        if cls != last_cls:
+            prefixes = []
+            for p in by_cls.get(cls, []):
+                pref = "/" + "/".join(p.strip("/").split("/")[:2])
+                if pref not in prefixes:
+                    prefixes.append(pref)
+            paras.append("## %s（DefectDetection 项目接口：%s，共 %d 个接口）\n| HTTP 方法 | 接口路径 | Java 方法 |\n|---|---|---|\n| %s | %s | %s |"
+                         % (cls, "、".join(prefixes[:3]), len(by_cls.get(cls, [])), http, full, method))
+            last_cls = cls
+        else:
+            paras[-1] += "\n| %s | %s | %s |" % (http, full, method)
+    return "\n\n".join(paras)
+
+
 def build_documents(files):
     groups = {}
     for rel, content in files:
@@ -116,6 +208,9 @@ def build_documents(files):
         key = "/".join(parts[:2]) if len(parts) >= 3 else (parts[0] if len(parts) >= 2 else "root")
         groups.setdefault(key, []).append((rel, content))
     out = []
+    api_index = build_api_index(files)
+    if api_index:
+        out.append(("00-项目接口总览.md", api_index))
     for key, items in groups.items():
         chunk = []
         size = 0
@@ -125,18 +220,20 @@ def build_documents(files):
             nonlocal chunk, size, idx
             if chunk:
                 name = key.replace("/", "-") + ("" if idx == 1 else "-%d" % idx) + ".md"
-                out.append((name, "\n".join(chunk)))
+                out.append((name, "\n\n".join(chunk)))
                 chunk = []
                 size = 0
                 idx += 1
 
         for rel, content in items:
+            body = compact_code(content)
             # 超大单文件按字符切块，避免单文档过大
-            step = MAX_DOC_CHARS - 200
-            pieces = [content[i:i + step] for i in range(0, len(content), step)] or [""]
+            step = MAX_DOC_CHARS - 400
+            pieces = [body[i:i + step] for i in range(0, len(body), step)] or [""]
             for pi, piece in enumerate(pieces):
                 suffix = "" if len(pieces) == 1 else " (片段 %d/%d)" % (pi + 1, len(pieces))
-                block = "\n\n## 文件 %s%s\n\n```\n%s\n```\n" % (rel, suffix, piece)
+                # 块内不使用空行，保证按 \n\n 切片时“标题 + 代码”落在同一片
+                block = "## 文件 %s%s\n```%s\n%s\n```" % (rel, suffix, lang_of(rel), piece)
                 if size + len(block) > MAX_DOC_CHARS and chunk:
                     flush()
                 chunk.append(block)
@@ -177,6 +274,7 @@ def main():
     ap.add_argument("--dataset-name", default="DefectDetection 项目代码知识库")
     ap.add_argument("--no-bind", action="store_true")
     ap.add_argument("--bind-only", action="store_true", help="跳过上传，只把已有知识库绑定到智能体并发布")
+    ap.add_argument("--replace", action="store_true", help="上传前删除知识库中已有的文档（重建用，避免新旧切片混杂）")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
@@ -221,6 +319,22 @@ def main():
     if args.bind_only:
         print("跳过上传，仅绑定并发布智能体")
     else:
+        if args.replace:
+            existing = []
+            page = 1
+            while True:
+                r = api(base, token, "POST", "/open_api/knowledge/document/list",
+                        {"dataset_id": dataset_id, "page": page, "size": 100})
+                infos = r.get("document_infos") or []
+                existing += [str(it.get("document_id")) for it in infos if it.get("document_id")]
+                if len(infos) < 100:
+                    break
+                page += 1
+            print("准备删除旧文档 %d 个" % len(existing))
+            for i in range(0, len(existing), 20):
+                d = api(base, token, "POST", "/open_api/knowledge/document/delete",
+                        {"dataset_id": dataset_id, "document_ids": existing[i:i + 20]})
+                print("  删除批次 %d: %s" % (i // 20 + 1, "OK" if is_ok(d) else json.dumps(d, ensure_ascii=False)[:200]))
         for i, (name, content) in enumerate(docs, 1):
             b64 = base64.b64encode(content.encode("utf-8")).decode("ascii")
             # 扣子文档接口仅支持 pdf/txt/doc/docx，统一按 txt 上传；format_type=0 文本知识库

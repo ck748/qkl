@@ -48,6 +48,16 @@ public class AgentController {
     private boolean codeContextEnabled;
 
     /**
+     * 知识库模式消息前缀：给扣子知识库检索补充项目名上下文（泛问也能命中《00-项目接口总览》），
+     * 并约束回答只依据知识库，避免无召回时调用联网搜索/拿 Dify 等第三方接口冒充本项目。
+     */
+    private static final String KB_CONTEXT_PREFIX =
+            "【项目上下文】本项目为 DefectDetection（汽车半轴多模态跨链追溯AI诊断系统）。"
+                    + "回答本项目接口、代码、配置问题时，必须优先依据知识库检索到的项目内容并标注出处；"
+                    + "被问项目有哪些接口时，依据《00-项目接口总览》列出全部 Controller；"
+                    + "知识库未检索到时直接说明，不要联网搜索或用 Dify 等第三方产品接口冒充本项目内容。\n【用户消息】\n";
+
+    /**
      * 扣子接入状态：前端据此切换「静态演示」与「真实调用」提示。
      */
     @GetMapping("/config")
@@ -131,6 +141,8 @@ public class AgentController {
                 ctx = agentCodeService.buildContext(message, files);
                 String ctxText = String.valueOf(ctx.get("context"));
                 finalMessage = ctxText + "\n【用户消息】\n" + message;
+            } else {
+                finalMessage = KB_CONTEXT_PREFIX + message;
             }
             Map<String, Object> data = cozeClient.chat(agentId, finalMessage, userId);
             if (ctx != null) {
