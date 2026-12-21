@@ -213,27 +213,37 @@ public class CozeClient {
     }
 
     /**
-     * 从 message/list 结果中取第一条 type=answer 的回复内容。
+     * 从 message/list 结果中取回复内容。
+     * 智能体绑定知识库后会先返回一条 content_type=card 的知识引用卡片，需跳过才能拿到真正的文本回答。
      */
     @SuppressWarnings("unchecked")
     private String extractAnswer(List<Object> messages) {
         if (messages == null) {
             return "";
         }
+        String fallback = null;
         for (Object item : messages) {
             if (!(item instanceof Map)) {
                 continue;
             }
             Map<String, Object> m = (Map<String, Object>) item;
             String type = str(m.get("type"));
-            if (type == null || "answer".equals(type)) {
-                String content = str(m.get("content"));
-                if (StringUtils.hasText(content)) {
-                    return content;
-                }
+            if (type != null && !"answer".equals(type)) {
+                continue;
+            }
+            String content = str(m.get("content"));
+            if (!StringUtils.hasText(content)) {
+                continue;
+            }
+            String contentType = str(m.get("content_type"));
+            if (contentType == null || "text".equalsIgnoreCase(contentType)) {
+                return content;
+            }
+            if (fallback == null) {
+                fallback = content;
             }
         }
-        return "";
+        return fallback == null ? "" : fallback;
     }
 
     private String str(Object o) {

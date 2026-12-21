@@ -168,7 +168,7 @@ export default {
     workflowStateText() {
       const map = {
         IDLE: '空闲',
-        AGV_TO_STATION6: 'AGV→6号站',
+        AGV_TO_STATION2: 'AGV→2号站',
         SCANNING: '28点位扫描中',
         AGV_TO_STATION7: '扫描完成→AGV→7号站',
         COMPLETED: '已完成',
@@ -179,7 +179,7 @@ export default {
     workflowTagType() {
       const map = {
         IDLE: 'info',
-        AGV_TO_STATION6: '',
+        AGV_TO_STATION2: '',
         SCANNING: 'warning',
         AGV_TO_STATION7: '',
         COMPLETED: 'success',
@@ -380,7 +380,7 @@ export default {
         const pos = this._agvModel.position;
         gsap.killTweensOf(pos);
         if (i === 1) {
-          // "到达检测区"：沿共用线移动到机械臂正前方(机械臂在 X:0)
+          // "到达检测区"（2号站）：沿共用线移动到机械臂正前方(机械臂在 X:0)
           gsap.to(pos, {
             x: 0,
             z: 1.5,
@@ -663,8 +663,8 @@ export default {
     syncDigitalTwin(state) {
       console.log('[DigitalTwin] 状态变迁 →', state);
       switch (state) {
-        case 'AGV_TO_STATION6': {
-          // AGV 从当前位置驶向检测区(机械臂正前方 X:0)
+        case 'AGV_TO_STATION2': {
+          // AGV 从 1 号站（上料区）驶向检测区（2号站，机械臂正前方 X:0）
           this.animateAgvTo(0, 1.5, 6);
           // 更新流程步骤: 到达上料区→完成, 到达检测区→进行中
           this.setStepsDone(0);

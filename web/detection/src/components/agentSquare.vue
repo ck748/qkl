@@ -132,6 +132,34 @@
           <span class="hint">Orchestrator</span>
         </div>
         <div class="rscroll">
+          <!-- 协同编排区智能体（扣子端 C1 协同分析助手） -->
+          <div
+            class="card"
+            v-for="a in orchAgents"
+            :key="a.id"
+            :class="{ hot: hotId === a.id, soon: a.soon }"
+            :title="a.name + '｜' + a.duty"
+            @click="openDetail(a.id)"
+          >
+            <div class="crow">
+              <span :class="codeClass(a)">{{ a.id }}</span>
+              <span class="cname">{{ a.name }}</span>
+              <span class="stat" :class="statClass(status[a.id])">{{ statText(status[a.id]) }}</span>
+            </div>
+            <div class="duty">{{ a.duty }}</div>
+            <div class="io">
+              <b>IN</b><span>{{ a.input }}</span>
+            </div>
+            <div class="io">
+              <b>OUT</b><span>{{ a.output }}</span>
+            </div>
+            <div class="evrow">
+              <span class="tag">{{ a.owner.split(' / ')[0] }}</span>
+              <span class="tag gate" v-if="a.gate">人工闸门</span>
+              <span class="evc">◈ {{ evidenceList(a)[0] }}</span>
+            </div>
+          </div>
+
           <div class="panel">
             <div class="ptitle">
               <span class="t">共享上下文 DefectEvent</span>
@@ -298,7 +326,7 @@
               <input
                 class="coze-input"
                 v-model="coze.message"
-                placeholder="输入要交给该智能体处理的内容…"
+                placeholder="输入问题，自动检索相关项目代码作为上下文…"
                 @keyup.enter="callAgent(detail)"
               />
               <button class="btn primary" :disabled="coze.loading || detail.soon" @click="callAgent(detail)">
@@ -308,7 +336,8 @@
             <div class="coze-tip" v-if="!coze.configured">
               扣子 API 尚未配置（后端 coze.token / coze.bots 未填写），当前为静态演示。
             </div>
-            <div class="coze-reply" v-if="coze.reply">{{ coze.reply }}</div>
+            <div class="coze-attached" v-if="coze.attached">已自动附带代码：{{ coze.attached }}</div>
+<div class="coze-reply" v-if="coze.reply">{{ coze.reply }}</div>
             <div class="coze-err" v-if="coze.error">{{ coze.error }}</div>
           </div>
         </div>
@@ -339,16 +368,16 @@ const AGENTS = [
     audit: '0x4b17…8e2f', caller: '系统集成工程师 / D' },
 
   { id: 'X1', grp: '集成', name: '项目打包检查智能体', owner: '系统集成工程师',
-    duty: '检查依赖、配置、打包产物、部署清单',
-    input: '依赖清单＋打包配置', output: '打包检查报告、部署清单校验结果',
-    evidence: '依赖清单、构建产物', gate: false, notDo: '不执行部署', soon: true,
+    duty: '检查依赖、配置、构建产物、部署清单、回滚',
+    input: '项目资料、package.json、pom.xml、构建/部署日志', output: 'checks、blocking、warnings、commands、checklist、missing',
+    evidence: '依赖清单、构建产物', gate: false, notDo: '不执行部署', soon: false,
     inJSON: { deps: 'requirements.txt', build: 'dist/', manifest: 'deploy.yaml' },
-    outJSON: { conclusion: '待上线后开放检查', issues: [] },
+    outJSON: { checks: ['依赖完整', '配置一致'], blocking: [], warnings: ['dist 未压缩'], commands: ['mvn -q clean package'], checklist: ['回滚脚本已归档'], missing: [] },
     audit: '0x——', caller: '系统集成工程师 / D' },
 
-  { id: 'E1', grp: '区块链', name: '智能合约智能体', owner: '区块链工程师',
-    duty: '扫描合约漏洞与合规风险并给出整改建议；人改后复核剩余风险',
-    input: '合约源码＋业务规则＋整改 diff', output: '漏洞列表、风险等级、整改建议、复核结论、是否允许部署',
+  { id: 'E1', grp: '区块链', name: '智能合约开发智能体', owner: '区块链工程师',
+    duty: '生成、扫描并复核 FISCO BCOS 2.9.2 / Solidity 0.6.x 合约；固定演示',
+    input: '业务需求、固定提示词、合约源码、diff、业务规则', output: '合约源码/固定合约；漏洞列表、风险等级、整改建议、复核结论',
     evidence: 'SmartLlama 扫描报告、整改 diff', gate: true, notDo: '不自动部署、不替代人改', soon: false,
     inJSON: { contract_source: 'AxleTrace.sol', biz_rules: ['缺陷事件不可篡改', '跨链同步需双签'], diff: 'fix/onlyOperator.patch', rules: 'SmartLlama rule-set v3' },
     outJSON: { vulns: [{ id: 'V-01', level: '中', desc: '事件写入缺少权限校验' }], risk_level: '中', advice: '增加 onlyOperator 修饰符', evidence_ref: 'SmartLlama-2026-0618-09', review: { conclusion: '剩余风险低', remain_risk: 1, deploy_allowed: true } },
@@ -363,11 +392,11 @@ const AGENTS = [
     audit: '0x5d31…f2a9', caller: '区块链工程师 / B' },
 
   { id: 'X2', grp: '区块链', name: '链上证据查询智能体', owner: '区块链工程师',
-    duty: '按半轴编号 / 交易哈希查询存证、跨链记录、审计日志',
-    input: '半轴编号或交易哈希', output: '存证记录、跨链记录、审计日志',
-    evidence: '私有链、联盟链、审计链', gate: false, notDo: '不写入链上数据', soon: true,
-    inJSON: { query: 'halfshaft-2026-001 | 0xTX20260001' },
-    outJSON: { status: '即将上线' },
+    duty: '按事件/半轴/交易哈希查询存证、跨链、审计证据',
+    input: 'eventId、axleId、txHash、imageHash', output: 'chain_evidence、evidence、missing、limitations、handoff',
+    evidence: '私有链、联盟链、审计链', gate: false, notDo: '不写入链上数据', soon: false,
+    inJSON: { eventId: 'AXLE-2026-001', axleId: 'halfshaft-2026-001', txHash: '0xTX20260001', imageHash: '0xIMG0231A9F3' },
+    outJSON: { chain_evidence: { block: 1287, tx: '0xTX20260001' }, evidence: ['存证记录', '跨链记录'], missing: [], limitations: ['仅查已上链数据'], handoff: 'B2 可信溯源' },
     audit: '0x——', caller: '区块链工程师 / B' },
 
   { id: 'E5', grp: '安全', name: '硬件点位采集助手', owner: '安全生产工程师',
@@ -379,11 +408,11 @@ const AGENTS = [
     audit: '0x9e02…5c3d', caller: '安全生产工程师 / C' },
 
   { id: 'X3', grp: '扩展', name: '案例复盘与生产优化智能体', owner: '生产业务 / 管理层',
-    duty: '基于知识库做缺陷复盘、频次分析、工艺优化建议',
-    input: '知识库案例＋生产数据', output: '复盘报告、频次分析、优化建议',
-    evidence: '知识库、工单记录', gate: false, notDo: '不直接修改工艺参数', soon: true,
-    inJSON: { cases: 'KB-*', period: '2026Q2' },
-    outJSON: { status: '即将上线' },
+    duty: '真实案例频次分析、根因假设、整改建议、知识库回写建议',
+    input: '真实历史案例、时间范围、工位/产线、缺陷类型', output: 'findings、rootCauseHypotheses、improvementActions、kbWritebackSuggestions',
+    evidence: '知识库、工单记录', gate: false, notDo: '不直接修改工艺参数', soon: false,
+    inJSON: { cases: 'KB-*', period: '2026Q2', station: 'A 线', defect_type: '划痕' },
+    outJSON: { findings: ['划痕集中于 P-07 点位'], rootCauseHypotheses: ['夹具定位偏差'], improvementActions: ['增加定位销'], kbWritebackSuggestions: ['KB-2026-002'] },
     audit: '0x——', caller: '生产业务 / 管理层' },
 
   { id: 'B1', grp: 'business', name: '质量诊断智能体', owner: '生产业务 / 质检',
@@ -416,7 +445,15 @@ const AGENTS = [
     evidence: '点位 P-07、工单 WO-2026-001', gate: true, notDo: '不跳过人工确认', soon: false, biz: true,
     inJSON: { b1_risk: '中', b2_integrity: '完整', b3_gate: true, cart: 'P-07' },
     outJSON: { work_order: 'WO-2026-001', notify: ['质检组', '产线 A', '工艺组'], kb: 'KB-2026-001' },
-    audit: '0x9e02…5c3d', caller: '生产业务 / 调度 · 人工确认' }
+    audit: '0x9e02…5c3d', caller: '生产业务 / 调度 · 人工确认' },
+
+  { id: 'C1', grp: '协同', name: '协同分析助手', owner: '生产业务 / 协同编排',
+    duty: '以同一 DefectEvent 串起质量/溯源/合规/调度，执行人工闸门',
+    input: 'DefectEvent、质量/溯源/合规数据', output: '分析结果；人工审批通过后才生成调度结果',
+    evidence: 'DefectEvent、B1-B3 结果', gate: true, notDo: '未获人工审批不生成调度结果', soon: false, orch: true,
+    inJSON: { event_id: 'AXLE-2026-001', quality: { risk_level: '中', need_human: true }, trace: { integrity: '完整' }, compliance: { gate: true } },
+    outJSON: { analysis: '风险中 · 证据完整 · 触发人工闸门', human_gate_required: true, dispatch: null },
+    audit: '0x——', caller: '生产业务 / 管理层 · 人工确认' }
 ];
 
 // 协同消息流（协同链路上的 5 条消息）
@@ -456,7 +493,7 @@ export default {
       kb: [],
       cartPulse: false,
       detail: null,
-      coze: { configured: false, loading: false, message: '', reply: '', error: '' },
+      coze: { configured: false, loading: false, message: '', reply: '', error: '', attached: '' },
       // 共享上下文 DefectEvent（默认演示值，created 时用真实数据覆盖）
       ctx: {
         event_id: 'AXLE-2026-001',
@@ -481,10 +518,13 @@ export default {
       return GROUPS.map(g => ({ ...g, list: this.agents.filter(a => a.grp === g.key) })).filter(g => g.list.length);
     },
     leftCount() {
-      return this.agents.filter(a => !a.biz).length;
+      return this.agents.filter(a => !a.biz && !a.orch).length;
     },
     bizAgents() {
       return this.agents.filter(a => a.biz);
+    },
+    orchAgents() {
+      return this.agents.filter(a => a.orch);
     },
     progressPercent() {
       return Math.round(this.step / 6 * 100);
@@ -743,7 +783,7 @@ export default {
       const a = this.agents.find(x => x.id === id);
       if (!a) return;
       this.detail = a;
-      this.coze = { configured: this.coze.configured, loading: false, message: '', reply: '', error: '' };
+      this.coze = { configured: this.coze.configured, loading: false, message: '', reply: '', error: '', attached: '' };
     },
     closeDetail() {
       this.detail = null;
@@ -763,10 +803,13 @@ export default {
       this.coze.loading = true;
       this.coze.reply = '';
       this.coze.error = '';
+      this.coze.attached = '';
       axios.post('/api/agent/chat', { agentId: agent.id, message: msg, userId: 'web-user' })
         .then(res => {
           const d = res.data || {};
           if (d.code === 200 && d.data) {
+            const att = d.data.attachedFiles || [];
+            this.coze.attached = att.length ? att.join('、') : '';
             this.coze.reply = d.data.answer || JSON.stringify(d.data);
           } else {
             this.coze.error = d.message || '调用失败';
@@ -2232,6 +2275,13 @@ pre.json {
   font-size: 10.5px;
   color: #fde68a;
   line-height: 1.5;
+}
+.coze-attached {
+  margin-top: 8px;
+  font-size: 10.5px;
+  color: #67e8f9;
+  line-height: 1.5;
+  word-break: break-all;
 }
 .coze-reply {
   margin-top: 8px;

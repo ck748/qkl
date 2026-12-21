@@ -3,11 +3,11 @@
     <div class="twin-toolbar">
       <div class="t-left">
         <i class="el-icon-cpu"></i>
-        <span class="t-title">数字孪生 · 6 轴实时姿态</span>
+        <span class="t-title">数字孪生 · 6 轴标准姿态</span>
       </div>
       <div class="t-right">
         <span class="twin-link" :class="connected ? 'is-on' : 'is-demo'">
-          <span class="dot"></span>{{ connected ? '实时联动中' : '未连接 · 固定姿态' }}
+          <span class="dot"></span>{{ connected ? '已连接 · 固定姿态' : '未连接 · 固定姿态' }}
         </span>
         <el-button size="mini" @click="toggleLabels">{{ showLabels ? '隐藏标注' : '显示标注' }}</el-button>
         <el-button size="mini" icon="el-icon-refresh-left" @click="resetView">复位视角</el-button>
@@ -37,12 +37,13 @@ const A2 = 0.408;   // 大臂长度
 const A3 = 0.376;   // 小臂长度
 const D6 = 0.094;   // 末端法兰长度
 
-// 官方标准立姿（弧度）：大臂右上 55°、小臂左上、末端法兰朝左下；未连接时恒定保持，不做演示摆动
+// 官方标准立姿（弧度）：大臂右上 55°、小臂左上、末端法兰朝左下；模型恒定保持该姿态，不做演示摆动
 const REST_POSE = [0, 0.96, 1.309, 0, 1.6, 0];
 
 export default {
   name: 'AuboTwin',
   props: {
+    // 实时关节角仅用于页面右侧读数展示，3D 模型不跟随机械臂运动（恒定标准立姿）
     jointsRad: { type: Array, default: () => [0, 0, 0, 0, 0, 0] },
     connected: { type: Boolean, default: false }
   },
@@ -64,14 +65,6 @@ export default {
     }
   },
   watch: {
-    jointsRad: {
-      deep: true,
-      handler(v) {
-        if (Array.isArray(v) && v.length >= 6) {
-          this.target = v.slice(0, 6).map(n => Number(n) || 0);
-        }
-      }
-    },
     showLabels(v) {
       const layer = this.$refs.labels;
       if (layer) layer.style.display = v ? '' : 'none';
@@ -81,8 +74,7 @@ export default {
     }
   },
   created() {
-    this.target = [0, 0, 0, 0, 0, 0];
-    // 初始即静止立姿，避免首帧从零位摆动过来
+    // 初始即标准立姿，全程恒定，不随机械臂实时角度变化
     this.current = REST_POSE.slice();
     this.labelEls = [];
     this.leaderEls = [];
@@ -198,10 +190,9 @@ export default {
       this.frameCount = 0;
       const animate = () => {
         this.raf = requestAnimationFrame(animate);
-        // 未连接时恒定保持官方立姿，不做任何演示摆动
-        const goal = this.connected ? this.target : REST_POSE;
+        // 恒定保持官方标准立姿：模型不跟随机械臂实时关节角，也没有任何演示摆动
         for (let i = 0; i < 6; i++) {
-          this.current[i] += (goal[i] - this.current[i]) * 0.12;
+          this.current[i] += (REST_POSE[i] - this.current[i]) * 0.12;
         }
         this.applyJoints();
         this.updateLabelPositions();

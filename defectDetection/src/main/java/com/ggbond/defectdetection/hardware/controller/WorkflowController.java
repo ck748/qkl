@@ -29,26 +29,27 @@ public class WorkflowController {
     }
 
     /**
-     * 启动工作流。
-     * 可选参数：station6、station7、robotDoIndex、stayAtStation6。
+     * 启动工作流（默认路线：1号站出发 → 2号站检测 → 7号站分拣）。
+     * 可选参数：station2、station7、robotDoIndex、stayAtStation2（拍照后留2号站）。
      */
     @PostMapping("/start")
     public Result start(@RequestBody(required = false) Map<String, Object> body) {
         try {
-            int station6 = body != null && body.containsKey("station6")
-                    ? Integer.parseInt(String.valueOf(body.get("station6"))) : 6;
+            int station2 = body != null && body.containsKey("station2")
+                    ? Integer.parseInt(String.valueOf(body.get("station2"))) : 2;
             int station7 = body != null && body.containsKey("station7")
                     ? Integer.parseInt(String.valueOf(body.get("station7"))) : 7;
             int robotDoIndex = body != null && body.containsKey("robotDoIndex")
                     ? Integer.parseInt(String.valueOf(body.get("robotDoIndex"))) : 0;
-            boolean stayAtStation6 = body != null
-                    && Boolean.parseBoolean(String.valueOf(body.get("stayAtStation6")));
+            boolean stayAtStation2 = body != null
+                    && (Boolean.parseBoolean(String.valueOf(body.get("stayAtStation2")))
+                        || Boolean.parseBoolean(String.valueOf(body.get("stayAtStation6"))));
 
-            if (stayAtStation6) {
-                workflowService.startWorkflowStayAt6(station6, robotDoIndex);
-                return Result.success("工作流已启动（拍照后留6号站）");
+            if (stayAtStation2) {
+                workflowService.startWorkflowStayAtStation2(station2, robotDoIndex);
+                return Result.success("工作流已启动（拍照后留2号站）");
             } else {
-                workflowService.startWorkflow(station6, station7, robotDoIndex);
+                workflowService.startWorkflow(station2, station7, robotDoIndex);
                 return Result.success("工作流已启动");
             }
         } catch (Exception e) {

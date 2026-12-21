@@ -474,7 +474,7 @@
 
         <!-- 示波器波形与工控参数热调分栏 (AGV 小车时左侧为实时状态 12 项网格) -->
         <div class="split-control-row" :class="{ 'is-arm-row': currentDev.type === 'arm' }">
-          <!-- 机械臂：AUBO 6 轴数字孪生 3D 视图（实时关节角驱动 + J1-J6 标注） -->
+          <!-- 机械臂：AUBO 6 轴数字孪生 3D 视图（恒定标准立姿 + J1-J6 标注，实时读数在右侧卡片） -->
           <div v-if="currentDev.type === 'arm'" key="twin-panel" class="split-col-chart detail-panel twin-host">
             <AuboTwin
               :joints-rad="realtimeJoints.joints_rad"
@@ -820,7 +820,7 @@
                     <el-tag :type="workflowTagType" size="small">{{ workflowStateText }}</el-tag>
                   </div>
                   <div class="workflow-flow-desc">
-                    AGV→6号站 → 发信号→机械臂 → 完成信号→AGV→7号站
+                    AGV从1号站出发 → AGV→2号站 → 机械臂扫描 → AGV→7号站
                   </div>
                   <div class="btn-group-grid" style="margin-top: 10px;">
                     <el-button
@@ -833,7 +833,7 @@
                       type="primary"
                       size="small"
                       :disabled="!canStartWorkflow"
-                      @click="startWorkflowStayAt6"
+                      @click="startWorkflowStayAt2"
                     >流程1启动</el-button>
                     <el-button
                       type="warning"
@@ -1160,7 +1160,7 @@ export default {
     workflowStateText() {
       const map = {
         IDLE: '空闲',
-        AGV_TO_STATION6: 'AGV→6号站',
+        AGV_TO_STATION2: 'AGV→2号站',
         SIGNAL_ROBOT: '已发信号→等待机械臂响应',
         WAIT_ROBOT_DONE: '机械臂动作中→等待完成信号',
         AGV_TO_STATION7: '收到完成信号→AGV→7号站',
@@ -1172,7 +1172,7 @@ export default {
     workflowTagType() {
       const map = {
         IDLE: 'info',
-        AGV_TO_STATION6: '',
+        AGV_TO_STATION2: '',
         SIGNAL_ROBOT: 'warning',
         WAIT_ROBOT_DONE: 'warning',
         AGV_TO_STATION7: '',
@@ -1950,12 +1950,12 @@ export default {
         this.$message.error('启动失败');
       }
     },
-    async startWorkflowStayAt6() {
+    async startWorkflowStayAt2() {
       try {
-        const res = await axios.post('api/workflow/start', { stayAtStation6: true });
+        const res = await axios.post('api/workflow/start', { stayAtStation2: true });
         if (res.data.code === 200) {
-          this.$message.success('工作流已启动（拍照后留6号站）');
-          this.appendBusLog('agv', 'WORKFLOW-COORDINATOR', 'RPC / Bus', 'Coordinator', 'Auto Workflow Started (Stay at Station 6)');
+          this.$message.success('工作流已启动（拍照后留2号站）');
+          this.appendBusLog('agv', 'WORKFLOW-COORDINATOR', 'RPC / Bus', 'Coordinator', 'Auto Workflow Started (Stay at Station 2)');
           this.startWorkflowPolling();
         } else {
           this.$message.error(res.data.message);
