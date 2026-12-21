@@ -78,6 +78,17 @@
   "imageUrl" : "/api/annotation/files/camera_20261215_121534_672_7af5505c.jpg",
   "defectCategory" : "采集原图（未经检测）"
 }, {
+  "key" : "detected:camera_20261219_195531_199_f4c54937.jpg",
+  "workpieceNo" : "SN-20261221-002",
+  "reviewed" : false,
+  "reviewedTime" : null,
+  "onChain" : false,
+  "createdAt" : "2026-12-21 16:26:47",
+  "source" : "detected",
+  "imageName" : "annotated_camera_20261219_195531_199_f4c54937.jpg",
+  "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261219_195531_199_f4c54937.jpg",
+  "defectCategory" : "裂痕、划痕（4 处）"
+}, {
   "key" : "detected:camera_20261219_182611_875_3c23cb48.jpg",
   "workpieceNo" : "SN-20261219-003",
   "reviewed" : true,

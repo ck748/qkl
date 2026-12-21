@@ -320,43 +320,47 @@ public class ChainDashboardService {
             return null;
         }
         Snapshot snap = snapshots.computeIfAbsent(chain, k -> new Snapshot());
-        if (snap.syncedUpTo >= height) {
-            return snap;
-        }
-        long from = snap.syncedUpTo + 1;
-        for (long n = from; n <= height; n++) {
-            try {
-                BcosBlock bb = client.getBlockByNumber(BigInteger.valueOf(n), true);
-                BcosBlock.Block b = bb == null ? null : bb.getBlock();
-                if (b == null) {
-                    continue;
-                }
-                BlockInfo bi = new BlockInfo();
-                bi.number = n;
-                bi.hash = b.getHash();
-                bi.tsMs = parseHexLong(b.getTimestamp());
-                if (b.getTransactions() != null) {
-                    for (BcosBlock.TransactionResult tr : b.getTransactions()) {
-                        TxInfo t = new TxInfo();
-                        if (tr instanceof BcosBlock.TransactionObject) {
-                            BcosBlock.TransactionObject obj = (BcosBlock.TransactionObject) tr;
-                            t.hash = obj.getHash();
-                            t.from = obj.getFrom();
-                            t.to = obj.getTo();
-                            t.input = obj.getInput();
-                        } else {
-                            t.hash = String.valueOf(tr.get());
-                        }
-                        bi.txs.add(t);
-                    }
-                }
-                snap.blocks.add(bi);
-            } catch (Exception e) {
-                log.warn("[dashboard] 同步 {} 区块 #{} 失败: {}", chain, n, e.getMessage());
-                break;
+        synchronized (snap) {
+            if (snap.syncedUpTo >= height) {
+                return snap;
             }
+            long from = snap.syncedUpTo + 1;
+            long lastSynced = snap.syncedUpTo;
+            for (long n = from; n <= height; n++) {
+                try {
+                    BcosBlock bb = client.getBlockByNumber(BigInteger.valueOf(n), true);
+                    BcosBlock.Block b = bb == null ? null : bb.getBlock();
+                    if (b == null) {
+                        continue;
+                    }
+                    BlockInfo bi = new BlockInfo();
+                    bi.number = n;
+                    bi.hash = b.getHash();
+                    bi.tsMs = parseHexLong(b.getTimestamp());
+                    if (b.getTransactions() != null) {
+                        for (BcosBlock.TransactionResult tr : b.getTransactions()) {
+                            TxInfo t = new TxInfo();
+                            if (tr instanceof BcosBlock.TransactionObject) {
+                                BcosBlock.TransactionObject obj = (BcosBlock.TransactionObject) tr;
+                                t.hash = obj.getHash();
+                                t.from = obj.getFrom();
+                                t.to = obj.getTo();
+                                t.input = obj.getInput();
+                            } else {
+                                t.hash = String.valueOf(tr.get());
+                            }
+                            bi.txs.add(t);
+                        }
+                    }
+                    snap.blocks.add(bi);
+                    lastSynced = n;
+                } catch (Exception e) {
+                    log.warn("[dashboard] 同步 {} 区块 #{} 失败: {}", chain, n, e.getMessage());
+                    break;
+                }
+            }
+            snap.syncedUpTo = lastSynced;
         }
-        snap.syncedUpTo = height;
         return snap;
     }
 
