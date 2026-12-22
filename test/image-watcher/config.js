@@ -9,7 +9,7 @@ module.exports = {
   
   // 服务器上传接口：图片上传后自动落盘并触发 AI 检测
   // 部署时把 127.0.0.1 换成服务器 IP
-  uploadUrl: 'http://127.0.0.1:8081/cameraWatch/upload',
+  uploadUrl: 'http://100.127.101.7:8081/cameraWatch/upload',
   
   // 支持的图片格式（扩展名，小写）
   imageExtensions: ['.jpg', '.jpeg', '.png', '.bmp', '.gif', '.webp'],

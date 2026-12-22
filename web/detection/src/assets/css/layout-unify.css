@@ -74,7 +74,7 @@
   overflow: hidden;
 }
 
-/* 智能体广场（深色三栏）：零内边距，内部自带滚动区域，铺满内容区 */
+/* 智能体广场（浅色三栏）：零内边距，内部自带滚动区域，铺满内容区 */
 .content-container > .agent-square {
   padding: 0 !important;
   height: calc(100vh - var(--frame-offset)) !important;
