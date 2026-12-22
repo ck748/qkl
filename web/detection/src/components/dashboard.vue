@@ -77,6 +77,14 @@
               <div class="header-right-meta">
                 <span class="gallery-status-dot red"></span>
                 <span class="gallery-meta-text">缺陷精准标记</span>
+                <el-button
+                  type="danger"
+                  size="mini"
+                  plain
+                  icon="el-icon-delete"
+                  :loading="clearingImages"
+                  @click="handleClearDetectedImages"
+                >清空图片</el-button>
               </div>
             </div>
             <div class="gallery-grid-container custom-scrollbar">
@@ -588,6 +596,7 @@ export default {
       defectList: [],
       pendingImageList: [],
       detectedImageList: [],
+      clearingImages: false,
       previewDialogVisible: false,
       previewLoading: false,
       previewItem: null,
@@ -1262,6 +1271,32 @@ export default {
         .catch(err => {
           console.error('❌ 获取已检缺陷工件失败:', err);
         });
+    },
+    // 清空已检图片：同时删除磁盘文件与数据库记录
+    handleClearDetectedImages() {
+      this.$confirm('将删除所有已检缺陷图片（含磁盘上的原图与缺陷标注图）及其数据库记录，且不可恢复，确定清空吗？', '清空图片', {
+        confirmButtonText: '确定清空',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }).then(() => {
+        this.clearingImages = true;
+        axios.post('/api/cameraWatch/clear', null, { params: { deletePhysical: true } })
+          .then(response => {
+            if (response.data && response.data.code === 200) {
+              this.detectedImageList = [];
+              this.$message.success('已清空图片及记录');
+            } else {
+              this.$message.error((response.data && response.data.message) || '清空失败，请稍后再试');
+            }
+          })
+          .catch(err => {
+            console.error('❌ 清空图片失败:', err);
+            this.$message.error('清空失败，请检查后端服务');
+          })
+          .finally(() => {
+            this.clearingImages = false;
+          });
+      }).catch(() => {});
     },
     // 把后端相机检测记录映射为图谱卡片结构
     mapDetectedRecord(record) {

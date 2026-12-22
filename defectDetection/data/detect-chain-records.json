@@ -85,6 +85,17 @@
   "consortiumSynced" : false,
   "consortiumError" : null
 }, {
+  "key" : "detected:camera_20261222_100052_241_de3dd42b.jpeg",
+  "workpieceNo" : "SN-20261222-001",
+  "reviewed" : false,
+  "reviewedTime" : null,
+  "onChain" : false,
+  "createdAt" : "2026-12-22 10:00:53",
+  "source" : "detected",
+  "imageName" : "annotated_camera_20261222_100052_241_de3dd42b.jpeg",
+  "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261222_100052_241_de3dd42b.jpeg",
+  "defectCategory" : "划痕（4 处）"
+}, {
   "key" : "detected:camera_20261219_194757_665_9f996c42.jpg",
   "workpieceNo" : "SN-20261219-007",
   "reviewed" : false,
