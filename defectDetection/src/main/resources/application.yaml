@@ -72,7 +72,7 @@ ai:
 chain:
   # ---------- 私有链：Workshop 一/二/三/四、RawMaterial、VideoHash、SimpleHashRegistry ----------
   private-chain:
-    enabled: false  
+    enabled: true  
     # 节点 channel 地址：qkl2 虚拟机内 FISCO 节点(20200)经 qemu 转发到宿主机 20200
     # 注意 5003 是 WeBASE 管理台 HTTP 端口，不是 channel
     peers: 127.0.0.1:20200
@@ -92,7 +92,7 @@ chain:
 
   # ---------- 联盟链：WorkshopFour、RawMaterial ----------
   consortium-chain:
-    enabled: false
+    enabled: true
     # 节点 channel 地址：qkl 虚拟机内 FISCO 节点(20200)经 qemu 转发到宿主机 20201
     # （该转发由 monitor.sock 的 hostfwd_add 动态添加，虚拟机重启后需重新执行）
     # 注意 5000 是 WeBASE 管理台 HTTP 端口，不是 channel

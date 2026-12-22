@@ -97,10 +97,6 @@
               <i class="el-icon-connection menu-icon"></i>
               <span class="menu-text">链上管理</span>
             </template>
-              <el-menu-item index="/data-annotation" class="submenu-item">
-              <i class="el-icon-edit-outline submenu-icon"></i>
-              <span>存证工作台</span>
-              </el-menu-item>
               <el-menu-item index="/contract" class="submenu-item">
               <i class="el-icon-document submenu-icon"></i>
 <span>私有链合约源码</span>

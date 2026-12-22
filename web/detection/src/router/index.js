@@ -27,7 +27,6 @@ const routes = [
             { path: '/tour', redirect: '/tour/process-3d' },//全流程导览默认进入第一个页面
             { path: '/tour/process-3d', name: 'TourProcess3D', meta: { name: '生产全流程 3D', title: '全流程导览 · 生产全流程 3D' }, component: () => import('../components/tourStage.vue') },//新增全流程导览路由
             { path: '/tour/defect-chain', name: 'TourDefectChain', meta: { name: '缺陷链上存证', title: '全流程导览 · 缺陷链上存证' }, component: () => import('../components/tourStage.vue') },//新增全流程导览路由
-            { path: '/data-annotation', name: 'Data-annotation.vue', meta: { name: '数据标注' }, component: () => import('../components/data-annotation.vue') },//新增数据标注路由
             { path: '/contract', name: 'Contract', meta: { name: '私有链合约源码', title: '私有链合约源码' }, component: () => import('../components/contract-code.vue') },//新增链上合约源码路由
             { path: '/contract-consortium', name: 'ContractConsortium', meta: { name: '联盟链合约源码', title: '联盟链合约源码' }, component: () => import('../components/contract-consortium.vue') },//新增联盟链合约源码路由
             { path: '/vuln', name: 'VulnList', meta: { name: '漏洞分析' }, component: () => import('../components/vuln-list.vue') },//新增漏洞分析列表路由

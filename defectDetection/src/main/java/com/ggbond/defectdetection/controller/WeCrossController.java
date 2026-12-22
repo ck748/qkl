@@ -114,6 +114,11 @@ public class WeCrossController {
                     } catch (Exception e) {
                         row.put("blockNumber", null);
                     }
+                    // 跳过除创世块外没有任何数据的空群组
+                    Object bn = row.get("blockNumber");
+                    if (bn instanceof Long && (Long) bn == 0L) {
+                        continue;
+                    }
                     groups.add(row);
                 }
             }

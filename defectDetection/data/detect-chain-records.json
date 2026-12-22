@@ -67,17 +67,6 @@
   "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261219_195531_199_f4c54937.jpg",
   "defectCategory" : "裂痕、划痕（4 处）"
 }, {
-  "key" : "detected:camera_20261222_100052_241_de3dd42b.jpeg",
-  "workpieceNo" : "SN-20261222-001",
-  "reviewed" : false,
-  "reviewedTime" : null,
-  "onChain" : false,
-  "createdAt" : "2026-12-22 10:00:53",
-  "source" : "detected",
-  "imageName" : "annotated_camera_20261222_100052_241_de3dd42b.jpeg",
-  "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261222_100052_241_de3dd42b.jpeg",
-  "defectCategory" : "划痕（4 处）"
-}, {
   "key" : "detected:camera_20261219_182611_875_3c23cb48.jpg",
   "workpieceNo" : "SN-20261219-003",
   "reviewed" : true,
@@ -95,6 +84,17 @@
   "storeTime" : "2026-12-19 19:24:13",
   "consortiumSynced" : false,
   "consortiumError" : null
+}, {
+  "key" : "detected:camera_20261222_100052_241_de3dd42b.jpeg",
+  "workpieceNo" : "SN-20261222-001",
+  "reviewed" : false,
+  "reviewedTime" : null,
+  "onChain" : false,
+  "createdAt" : "2026-12-22 10:00:53",
+  "source" : "detected",
+  "imageName" : "annotated_camera_20261222_100052_241_de3dd42b.jpeg",
+  "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261222_100052_241_de3dd42b.jpeg",
+  "defectCategory" : "划痕（4 处）"
 }, {
   "key" : "detected:camera_20261219_194757_665_9f996c42.jpg",
   "workpieceNo" : "SN-20261219-007",
@@ -170,6 +170,17 @@
   "source" : "detected",
   "imageName" : "annotated_camera_20261219_194755_362_f818f76c.jpg",
   "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261219_194755_362_f818f76c.jpg",
+  "defectCategory" : "裂痕、划痕（4 处）"
+}, {
+  "key" : "detected:camera_20261222_104734_452_037218e5.jpg",
+  "workpieceNo" : "SN-20261222-003",
+  "reviewed" : false,
+  "reviewedTime" : null,
+  "onChain" : false,
+  "createdAt" : "2026-12-22 10:58:55",
+  "source" : "detected",
+  "imageName" : "annotated_camera_20261222_104734_452_037218e5.jpg",
+  "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261222_104734_452_037218e5.jpg",
   "defectCategory" : "裂痕、划痕（4 处）"
 }, {
   "key" : "detected:camera_20261219_195954_564_6a0e5e62.jpg",
