@@ -220,9 +220,15 @@ public class ChainDashboardService {
                 tm.put("from", t.from);
                 tm.put("to", t.to);
                 AbiMethodDecoder.Decoded d = cds.forAddress(t.to).decode(t.input);
-                tm.put("contract", d == null ? null : d.contract);
-                tm.put("method", d == null ? null : d.method);
-                tm.put("params", d == null ? new ArrayList<>() : d.params);
+                if (d == null) {
+                    tm.put("contract", null);
+                    tm.put("method", fallbackMethodLabel(t));
+                    tm.put("params", new ArrayList<>());
+                } else {
+                    tm.put("contract", d.contract);
+                    tm.put("method", d.method);
+                    tm.put("params", d.params);
+                }
                 tm.put("status", receiptStatus(client, t.hash));
                 txs.add(tm);
             }
@@ -427,6 +433,24 @@ public class ChainDashboardService {
             }
         }
         return out.size() > 4 ? out.subList(0, 4) : out;
+    }
+
+    /**
+     * 非业务合约交易的可读标签：合约部署、系统合约调用、WeCross 资源注册
+     */
+    private String fallbackMethodLabel(TxInfo t) {
+        String to = t.to == null ? "" : t.to.toLowerCase();
+        if ("0x0000000000000000000000000000000000000000".equals(to)) {
+            return "合约部署";
+        }
+        if (to.matches("0x0{36}10[0-9a-f]{2}")) {
+            return "系统合约调用";
+        }
+        String input = t.input == null ? "" : t.input.toLowerCase();
+        if (input.startsWith("0xaa7fb5a0")) {
+            return "WeCross 资源注册";
+        }
+        return "未识别合约调用";
     }
 
     private String chainOfSnapshot(Snapshot snap) {
