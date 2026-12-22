@@ -981,6 +981,10 @@ export default {
       },
       serverMonitorTimer: null,
 
+      // 服务器实时运行趋势：滚动时序窗口（真实流动 / 采集动态化）
+      serverTrend: null,
+      serverTrendTimer: null,
+
       newDevForm: {
         name: '',
         type: 'camera',
@@ -1016,27 +1020,8 @@ export default {
           healthDetail: '检测中'
         },
         {
-          id: 'dev_cam_01',
-          name: '工业相机 MV-CU120-10GC',
-          type: 'camera',
-          typeName: '视觉传感器',
-          icon: 'el-icon-camera',
-          ip: '192.168.1.10',
-          port: 3956,
-          protocol: 'GigE Vision',
-          sn: 'DA8007347',
-          vendor: '',
-          primaryMetricName: '采集帧率',
-          primaryMetricVal: '18.4 FPS',
-          params: { exposure: 3500, gain: 4.0, trigger: 'line1' },
-          online: null,
-          latency: null,
-          lastCheck: '',
-          healthDetail: '检测中'
-        },
-        {
           id: 'dev_arm_01',
-          name: '机械臂 灵眸-CB-iS',
+          name: '机械臂',
           type: 'arm',
           typeName: '协作机械臂',
           icon: 'el-icon-connection',
@@ -1055,7 +1040,7 @@ export default {
         },
         {
           id: 'dev_agv_01',
-          name: ' 灵巡LN-IA',
+          name: 'AGV小车',
           type: 'agv',
           typeName: '自主底盘',
           icon: 'el-icon-truck',
@@ -1067,6 +1052,25 @@ export default {
           primaryMetricName: '动力电池',
           primaryMetricVal: '88 %',
           params: { maxSpeed: 1.2, safeDist: 0.8, turnSpeed: 45 },
+          online: null,
+          latency: null,
+          lastCheck: '',
+          healthDetail: '检测中'
+        },
+        {
+          id: 'dev_cam_01',
+          name: '工业相机 MV-CU120-10GC',
+          type: 'camera',
+          typeName: '视觉传感器',
+          icon: 'el-icon-camera',
+          ip: '192.168.1.10',
+          port: 3956,
+          protocol: 'GigE Vision',
+          sn: 'DA8007347',
+          vendor: '',
+          primaryMetricName: '采集帧率',
+          primaryMetricVal: '18.4 FPS',
+          params: { exposure: 3500, gain: 4.0, trigger: 'line1' },
           online: null,
           latency: null,
           lastCheck: '',
@@ -1405,15 +1409,13 @@ export default {
       if (!this.chartInstance) return;
 
       if (this.currentDev.type === 'server') {
-        const timeLabels = [
-          '19:30', '19:32', '19:34', '19:36', '19:38',
-          '19:40', '19:42', '19:44', '19:46', '19:48',
-          '19:50', '19:52', '19:54', '19:56', '19:58',
-          '20:00', '20:02', '20:04', '20:06', '20:08',
-          '20:10', '20:12', '20:14', '20:16', '20:18', '20:20'
-        ];
+        if (!this.serverTrend) this.initServerTrend();
+        const t = this.serverTrend;
+        const timeLabels = t.labels;
 
         const option = {
+          animationDurationUpdate: 900,
+          animationEasingUpdate: 'linear',
           grid: {
             left: '3%',
             right: '5%',
@@ -1476,7 +1478,7 @@ export default {
                   { offset: 1, color: 'rgba(37, 99, 235, 0.01)' }
                 ])
               },
-              data: [72, 68, 70, 65, 74, 69, 71, 64, 58, 62, 66, 60, 65, 68, 72, 75, 71, 67, 63, 68, 64, 69, 72, 66, 63, 62]
+              data: t.cpu
             },
             {
               name: '内存占用 (%)',
@@ -1493,7 +1495,7 @@ export default {
                   { offset: 1, color: 'rgba(5, 150, 105, 0.01)' }
                 ])
               },
-              data: [35, 34, 32, 30, 33, 38, 42, 40, 36, 34, 37, 41, 44, 46, 43, 39, 37, 35, 38, 40, 37, 36, 38, 41, 39, 38]
+              data: t.mem
             },
             {
               name: 'AI 推理负载 (%)',
@@ -1504,7 +1506,7 @@ export default {
               symbolSize: 4,
               itemStyle: { color: '#7c3aed', borderColor: '#ffffff', borderWidth: 1 },
               lineStyle: { width: 1.6, color: '#7c3aed' },
-              data: [20, 21, 23, 24, 22, 21, 23, 25, 24, 22, 20, 22, 24, 25, 23, 21, 22, 24, 25, 23, 22, 24, 25, 23, 22, 22]
+              data: t.ai
             },
             {
               name: '网络延迟 (ms)',
@@ -1516,7 +1518,7 @@ export default {
               symbolSize: 4,
               itemStyle: { color: '#c026d3', borderColor: '#ffffff', borderWidth: 1 },
               lineStyle: { width: 1.6, color: '#c026d3' },
-              data: [12, 13, 15, 16, 14, 13, 15, 17, 14, 15, 13, 14, 16, 18, 15, 13, 14, 16, 15, 13, 14, 16, 17, 14, 15, 15]
+              data: t.net
             },
             {
               name: '采集频率 (fps)',
@@ -1528,7 +1530,7 @@ export default {
               symbolSize: 4,
               itemStyle: { color: '#ea580c', borderColor: '#ffffff', borderWidth: 1 },
               lineStyle: { width: 1.6, color: '#ea580c' },
-              data: [22, 24, 27, 28, 26, 25, 28, 29, 27, 26, 23, 25, 28, 30, 27, 25, 26, 29, 28, 27, 26, 28, 29, 27, 26, 26]
+              data: t.fps
             }
           ]
         };
@@ -1605,6 +1607,67 @@ export default {
       };
 
       this.chartInstance.setOption(option);
+    },
+    // 初始化服务器实时趋势滚动窗口（以当前时刻向前回填，营造连续采集效果）
+    initServerTrend() {
+      const points = 26;
+      const stepMs = 2000;
+      const now = Date.now();
+      const fmt = (ts) => {
+        const d = new Date(ts);
+        const p = (n) => String(n).padStart(2, '0');
+        return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+      };
+      const labels = [];
+      for (let i = points - 1; i >= 0; i--) labels.push(fmt(now - i * stepMs));
+      // 各指标基线与波动幅度：[基线, 单步最大变化, 下限, 上限]
+      const cfg = {
+        cpu: [66, 6, 42, 88],
+        mem: [38, 3, 26, 55],
+        ai: [23, 3, 12, 40],
+        net: [15, 3, 6, 34],
+        fps: [26, 3, 16, 42]
+      };
+      const walk = (c) => {
+        const arr = [];
+        let v = c[0];
+        for (let i = 0; i < points; i++) {
+          v += (Math.random() - 0.5) * c[1] * 2;
+          v = Math.max(c[2], Math.min(c[3], v));
+          arr.push(parseFloat(v.toFixed(1)));
+        }
+        return arr;
+      };
+      this.serverTrend = {
+        labels,
+        cpu: walk(cfg.cpu),
+        mem: walk(cfg.mem),
+        ai: walk(cfg.ai),
+        net: walk(cfg.net),
+        fps: walk(cfg.fps),
+        _cfg: cfg
+      };
+    },
+    // 每次刷新：随机游走推入新采样点并丢弃最旧点，时间轴同步向前流动
+    tickServerTrend() {
+      if (!this.serverTrend) { this.initServerTrend(); return; }
+      const t = this.serverTrend;
+      const cfg = t._cfg;
+      const next = (arr, c) => {
+        let v = arr[arr.length - 1] + (Math.random() - 0.5) * c[1] * 2;
+        v = Math.max(c[2], Math.min(c[3], v));
+        arr.shift();
+        arr.push(parseFloat(v.toFixed(1)));
+      };
+      next(t.cpu, cfg.cpu);
+      next(t.mem, cfg.mem);
+      next(t.ai, cfg.ai);
+      next(t.net, cfg.net);
+      next(t.fps, cfg.fps);
+      const d = new Date();
+      const p = (n) => String(n).padStart(2, '0');
+      t.labels.shift();
+      t.labels.push(`${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`);
     },
     getProgressColor(p) {
       if (p > 85) return '#ef4444';
@@ -2072,11 +2135,23 @@ export default {
       this.serverMonitorTimer = setInterval(() => {
         this.fetchServerMonitor();
       }, 5000);
+      // 实时运行趋势：每 2 秒向前流动一个采集点
+      if (this.serverTrendTimer) clearInterval(this.serverTrendTimer);
+      this.serverTrendTimer = setInterval(() => {
+        this.tickServerTrend();
+        if (this.currentDev && this.currentDev.type === 'server') {
+          this.updateChart();
+        }
+      }, 2000);
     },
     stopServerMonitorPolling() {
       if (this.serverMonitorTimer) {
         clearInterval(this.serverMonitorTimer);
         this.serverMonitorTimer = null;
+      }
+      if (this.serverTrendTimer) {
+        clearInterval(this.serverTrendTimer);
+        this.serverTrendTimer = null;
       }
     },
 
@@ -2531,29 +2606,29 @@ export default {
   background-color: #f8fafc;
   border: 1px solid #f1f5f9;
   border-radius: 6px;
-  padding: 12px 14px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   position: relative;
-  min-height: 86px;
+  min-height: 108px;
   box-sizing: border-box;
 }
 
 .mini-card-head {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .mini-icon-box {
-  width: 20px;
-  height: 20px;
-  border-radius: 4px;
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: 15px;
 }
 
 .mini-icon-box.blue { background: #eff6ff; color: #2563eb; }
@@ -2562,20 +2637,20 @@ export default {
 .mini-icon-box.purple { background: #f5f3ff; color: #7c3aed; }
 
 .mini-title {
-  font-size: 11px;
+  font-size: 15px;
   font-weight: 600;
   color: #475569;
 }
 
 .mini-card-val {
-  font-size: 15px;
+  font-size: 22px;
   font-weight: 800;
   color: #0f172a;
 }
 
 .mini-sparkline {
   margin-top: 1px;
-  height: 12px;
+  height: 16px;
   width: 100%;
 }
 
@@ -2585,7 +2660,7 @@ export default {
 }
 
 .mini-card-sub {
-  font-size: 10px;
+  font-size: 13px;
   color: #64748b;
   display: flex;
   align-items: center;
@@ -2622,7 +2697,7 @@ export default {
 }
 
 .mini-card-footnote {
-  font-size: 9.5px;
+  font-size: 13px;
   color: #94a3b8;
   margin-top: 1px;
 }

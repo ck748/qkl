@@ -287,7 +287,7 @@
     <div class="chain-head">
       <span class="chain-title">缺陷检测 · 双链上链示意</span>
       <span class="chain-demo">演示链 · 非真实上链 · 本地哈希</span>
-      <span class="chain-len">私有链 <b id="plenHead">0</b>/4　同步链 <b id="slenHead">0</b>/4　当前 <b id="pcurHead">—</b></span>
+      <span class="chain-len">私有链 <b id="plenHead">0</b>/4　联盟链 <b id="slenHead">0</b>/4　当前 <b id="pcurHead">—</b></span>
       <span class="viewbtns">
         <button class="foldbtn on" id="btnView3d" title="立体视角（默认）">◧ 立体</button>
         <button class="foldbtn" id="btnViewFront" title="正视视角">▦ 正视</button>
@@ -298,7 +298,7 @@
       <i class="cico"></i>
       <span class="chain-title" style="display:inline;font-size:12px">缺陷检测 · 双链上链示意</span>
       <span class="chain-demo">演示链 · 非真实上链 · 本地哈希</span>
-      <span>私有链 <b id="sumP">0</b>/4　同步链 <b id="sumS">0</b>/4　当前 <b id="sumCur">—</b>　<b id="sumSub">D1 上料</b></span>
+      <span>私有链 <b id="sumP">0</b>/4　联盟链 <b id="sumS">0</b>/4　当前 <b id="sumCur">—</b>　<b id="sumSub">D1 上料</b></span>
       <span class="grow"></span>
       <button class="foldbtn" id="btnChainFold2" title="展开双链HUD">▾ 展开</button>
     </div>
@@ -308,10 +308,10 @@
         <div class="cube-row" id="prow"></div>
       </div>
       <div class="synclane">
-        <span class="syncbar"></span><span>合格品同步 →（不合格不上同步链）</span>
+        <span class="syncbar"></span><span>合格品同步 →（不合格不上联盟链）</span>
       </div>
       <div class="drow">
-        <div class="dlabel sync"><b>② 同步链</b><span>仅合格品信息</span></div>
+        <div class="dlabel sync"><b>② 联盟链</b><span>仅合格品信息</span></div>
         <div class="cube-row" id="srow"></div>
       </div>
       <div class="fly-arrow" id="flyArrow">➜ 已同步</div>
@@ -319,7 +319,7 @@
   </div>
 
   <div class="brand glass">
-    <h1>半轴缺陷检测 · 私有链 / 同步链上链示意</h1>
+    <h1>半轴缺陷检测 · 私有链 / 联盟链上链示意</h1>
     <span class="sub">D1 上料 → D2 检测（机械臂摄像头拍照识别）→ D3 分拣 → 私有链上链（合格再同步）</span>
     <span class="demo-chip">演示序列 4 件 · 演示数据</span>
   </div>
@@ -334,7 +334,7 @@
       <div class="hrow"><span class="k">当前子步骤</span><span class="v" id="hSub">D1 上料</span></div>
       <div class="hrow"><span class="k">半轴变化</span><span class="v" style="color:#f0c469" id="hChange">待确认</span></div>
       <div class="hrow"><span class="k">私有链长度</span><span class="v" id="hPlen">0 / 4</span></div>
-      <div class="hrow"><span class="k">同步链长度</span><span class="v" id="hSlen">0 / 4</span></div>
+      <div class="hrow"><span class="k">联盟链长度</span><span class="v" id="hSlen">0 / 4</span></div>
       <div class="hrow"><span class="k">合格 / 不合格</span><span class="v" id="hCnt">0 / 0</span></div>
       <div class="hrow"><span class="k">当前区块号</span><span class="v" id="hBlk">—</span></div>
       <div class="hrow"><span class="k">机械臂</span><span class="v" id="hArm">待机</span></div>
@@ -348,7 +348,7 @@
     <div class="hudsum" id="hudSum">
       <div class="srow"><span class="k">半轴 / 子步骤</span><b id="sShaft">S-001 · D1 上料</b></div>
       <div class="srow"><span class="k">私有链</span><b id="sP">0 / 4</b></div>
-      <div class="srow"><span class="k">同步链</span><b id="sS">0 / 4</b></div>
+      <div class="srow"><span class="k">联盟链</span><b id="sS">0 / 4</b></div>
       <div class="srow"><span class="k">合格/不合格</span><b id="sCnt">0 / 0</b></div>
     </div>
   </div>
@@ -366,7 +366,7 @@
     <div class="note">缺陷类别仅「划痕 / 裂纹」；其余信息标「待确认」</div>
   </div>
 
-  <div class="legend glass" id="legendBox">
+  <div class="legend glass" id="legendBox" style="display:none">
     <div class="phead">
       <h3>图例</h3>
       <button class="foldbtn" id="btnLegendFold" title="收起图例">▴</button>
@@ -374,11 +374,11 @@
     <div class="lbody">
       <div class="lg"><i class="cube-ico done"></i><span>私有链区块：质检合格（绿）</span></div>
       <div class="lg"><i class="cube-ico fail"></i><span>私有链区块：不合格（红）</span></div>
-      <div class="lg"><i class="cube-ico synced"></i><span>同步链区块：已同步（青绿）</span></div>
+      <div class="lg"><i class="cube-ico synced"></i><span>联盟链区块：已同步（青绿）</span></div>
       <div class="lg"><i class="cube-ico key"></i><span>关键节点（金色边框 + ★）</span></div>
       <div class="lg"><i class="cube-ico cur"></i><span>当前区块（放大脉冲）</span></div>
       <div class="lg"><i class="cube-ico pending"></i><span>未生成区块（置灰占位）</span></div>
-      <div class="lg"><i class="dot" style="background:#c9504a"></i><span>不合格品：不上同步链</span></div>
+      <div class="lg"><i class="dot" style="background:#c9504a"></i><span>不合格品：不上联盟链</span></div>
       <div class="lg"><i class="dot" style="background:#8c2f2c"></i><span>不合格流向：隔离区 → 报废</span></div>
       <div class="lg"><i class="dot" style="background:#35d3e6"></i><span>检测光 / 扫描光带 / 模拟照片</span></div>
       <div class="lg"><i class="dot sq" style="background:#f2c318"></i><span>检测区安全框（黄）</span></div>
@@ -790,10 +790,10 @@ function buildStation(){
   addBox(passArea, 2.6, 0.1, 1.3, fixedMat(0x1d3a2a, {metalness:0.3, roughness:0.7}), 0, 0.05, 0);
   addBox(passArea, 2.66, 0.05, 0.05, green, 0, 0.11, 0.66);
   addBox(passArea, 2.66, 0.05, 0.05, green, 0, 0.11, -0.66);
-  var passLbl = makeLabel('合格下料区 · 触发同步链', {font:22, scale:0.0056,
+  var passLbl = makeLabel('合格下料区 · 触发联盟链', {font:22, scale:0.0056,
     bg:'rgba(8,40,26,.94)', color:'#8ef0b6', border:'rgba(47,208,122,.95)'});
   passLbl.position.set(0, 1.0, 0); passArea.add(passLbl);
-  passArea.userData = {kind:'pass', title:'合格下料区', sub:'合格品在此下料，并触发「私有链 → 同步链」同步（演示）'};
+  passArea.userData = {kind:'pass', title:'合格下料区', sub:'合格品在此下料，并触发「私有链 → 联盟链」同步（演示）'};
   objects.passArea = passArea;
   pickRoots.push(passArea);
 
@@ -803,10 +803,10 @@ function buildStation(){
   addBox(isoArea, 2.4, 0.12, 1.4, fixedMat(0x3c2626, {metalness:0.3, roughness:0.75}), 0, 0.06, 0);
   addBox(isoArea, 2.46, 0.05, 0.05, red, 0, 0.13, 0.72);
   addBox(isoArea, 2.46, 0.05, 0.05, red, 0, 0.13, -0.72);
-  var isoLbl = makeLabel('不合格隔离区 · 不上同步链 · 报废处置', {font:22, scale:0.0056,
+  var isoLbl = makeLabel('不合格隔离区 · 不上联盟链 · 报废处置', {font:22, scale:0.0056,
     bg:'rgba(46,10,8,.94)', color:'#f5aaa4', border:'rgba(201,80,74,.95)'});
   isoLbl.position.set(0, 1.55, 0); isoArea.add(isoLbl);
-  isoArea.userData = {kind:'iso', title:'不合格隔离区', sub:'不合格品仅进入私有链，不同步到同步链；隔离后按报废处置（后续流向口径已定：报废）'};
+  isoArea.userData = {kind:'iso', title:'不合格隔离区', sub:'不合格品仅进入私有链，不同步到联盟链；隔离后按报废处置（后续流向口径已定：报废）'};
   objects.isoArea = isoArea;
   pickRoots.push(isoArea);
 
@@ -1055,7 +1055,7 @@ function animateArm(st){
 }
 
 /* ============================================================
-   6. 双链：私有链 / 同步链
+   6. 双链：私有链 / 联盟链
    ============================================================ */
 function nextTimeOfBlock(i){ return i * PIECE + ENDT; }
 function nextTimeOfSync(i){ return i * PIECE + ENDT + SYNC_DELAY; }
@@ -1162,7 +1162,7 @@ function buildChainsUI(){
         '<div class="face f-top"><span class="f-dev">' + (side === 'p' ? '私有链' : '已同步') + '</span></div>' +
         '<div class="face f-bottom"><span class="f-no">' + i + '</span></div>' +
       '</div>';
-    wrap.title = (side === 'p' ? '私有链区块 P-00' : '同步链区块 S-00') + (i+1) + '（点击查看详情）';
+    wrap.title = (side === 'p' ? '私有链区块 P-00' : '联盟链区块 S-00') + (i+1) + '（点击查看详情）';
     wrap.addEventListener('click', function(e){
       e.stopPropagation();
       side === 'p' ? showPrivateDetail(i) : showSyncDetail(i);
@@ -1342,14 +1342,14 @@ function updatePanel(t){
     ? (pass ? '合格下料区' : '不合格隔离区') : '待分拣';
   if (el.hDisposal){
     if (!done) el.hDisposal.textContent = '—';
-    else el.hDisposal.textContent = pass ? '随同步链流转' : '隔离后报废';
+    else el.hDisposal.textContent = pass ? '随联盟链流转' : '隔离后报废';
   }
 
   var sb = null;
   for (var i = 0; i < sync.length; i++){ if (sync[i].shaftId === it.id) sb = sync[i]; }
   var syncEl = el.hSync;
   if (!pass && done){
-    syncEl.innerHTML = '<i class="badge b-ng">不上同步链</i>';
+    syncEl.innerHTML = '<i class="badge b-ng">不上联盟链</i>';
   } else if (sb){
     syncEl.innerHTML = '<i class="badge b-sync">' + sb.syncBlockNo + ' 已同步</i>';
   } else if (pass && done){
@@ -1421,7 +1421,7 @@ function showPrivateDetail(i, cx, cy){
     el.pBody.innerHTML = rowsHTML([
       ['半轴编号', DEMO[i].id],
       ['状态', '未生成（该半轴完成 D3 分拣后生成）'],
-      ['预计结果', DEMO[i].result === 'pass' ? '质检合格（将同步）' : '质检不合格（不上同步链，隔离后报废，类别 ' + DEMO[i].defect + '）']
+      ['预计结果', DEMO[i].result === 'pass' ? '质检合格（将同步）' : '质检不合格（不上联盟链，隔离后报废，类别 ' + DEMO[i].defect + '）']
     ]) + '<div class="tag">演示数据，未上链</div>';
     el.popup.classList.add('show');
     placePopup(cx === undefined ? 420 : cx, cy === undefined ? 420 : cy);
@@ -1440,7 +1440,7 @@ function showPrivateDetail(i, cx, cy){
     ['分拣去向', b.sortingResult],
     ['三子步骤', b.subSteps],
     ['模拟识别', b.cameraInspection + '（模拟视觉，非真实相机）'],
-    ['同步状态', b.synced ? '已同步到同步链' : '未同步（不合格品不上同步链）'],
+    ['同步状态', b.synced ? '已同步到联盟链' : '未同步（不合格品不上联盟链）'],
     ['后续处置', b.synced ? '已同步，随合格品流转' : '隔离后报废'],
     ['关键节点', b.isKeyNode ? '是（关键上链节点）' : '否'],
     ['时间戳', b.timestamp.replace('T', ' ')],
@@ -1457,7 +1457,7 @@ function showPrivateDetail(i, cx, cy){
     '<div class="px" style="margin-top:7px">检测照片（本地 Canvas 模拟生成）</div>' +
     '<div class="photos">' + photos + '</div>' +
     '<div class="tag cyan">模拟照片，非真实相机；不接真实摄像头、不联网、不调用外部 AI 识别</div>' +
-    (!pass ? '<div class="tag">不合格品信息只存在于私有链，不同步到同步链；隔离后按「报废」处置</div>' : '');
+    (!pass ? '<div class="tag">不合格品信息只存在于私有链，不同步到联盟链；隔离后按「报废」处置</div>' : '');
   el.popup.classList.add('show');
   placePopup(cx === undefined ? 420 : cx, cy === undefined ? 360 : cy);
 
@@ -1473,18 +1473,18 @@ function showPrivateDetail(i, cx, cy){
 function showSyncDetail(i, cx, cy){
   var b = sync[i];
   if (!b){
-    el.pTitle.textContent = '同步链区块 S-' + ('00' + (i+1)).slice(-3) + '（未生成）';
-    el.pSub.textContent = '上下游同步链 · 仅接收合格品信息';
+    el.pTitle.textContent = '联盟链区块 S-' + ('00' + (i+1)).slice(-3) + '（未生成）';
+    el.pSub.textContent = '上下游联盟链 · 仅接收合格品信息';
     el.pBody.innerHTML = rowsHTML([
       ['说明', '仅私有链中质检合格的记录会同步到这里'],
-      ['不合格品', '不生成同步链区块']
+      ['不合格品', '不生成联盟链区块']
     ]) + '<div class="tag">演示链，未上链</div>';
     el.popup.classList.add('show');
     placePopup(cx === undefined ? 420 : cx, cy === undefined ? 420 : cy);
     return;
   }
-  el.pTitle.textContent = '同步链区块 ' + b.syncBlockNo + '　' + b.shaftId;
-  el.pSub.textContent = '上下游同步链 · 只同步合格品信息（演示）';
+  el.pTitle.textContent = '联盟链区块 ' + b.syncBlockNo + '　' + b.shaftId;
+  el.pSub.textContent = '上下游联盟链 · 只同步合格品信息（演示）';
   el.pBody.innerHTML = rowsHTML([
     ['同步区块号', b.syncBlockNo],
     ['来源私有区块', b.sourcePrivateBlockNo],
@@ -1493,9 +1493,9 @@ function showSyncDetail(i, cx, cy){
     ['质检结果', '<span style="color:#63d79c">质检合格</span>'],
     ['同步时间', b.syncTimestamp.replace('T', ' ')],
     ['同步状态', '<span style="color:#8fe3f0">已同步</span>'],
-    ['同步链哈希', '0x' + b.hash, true],
+    ['联盟链哈希', '0x' + b.hash, true],
     ['前哈希', '0x' + b.prevHash, true]
-  ]) + '<div class="tag cyan">同步链只包含合格品信息，不含缺陷照片与不合格记录</div>';
+  ]) + '<div class="tag cyan">联盟链只包含合格品信息，不含缺陷照片与不合格记录</div>';
   el.popup.classList.add('show');
   placePopup(cx === undefined ? 420 : cx, cy === undefined ? 300 : cy);
 }
@@ -1811,7 +1811,7 @@ function boot(){
   refreshNow();
   requestAnimationFrame(function(){ last = performance.now(); loop(performance.now()); });
   setTimeout(function(){
-    toast('点击播放：每件半轴 D1→D2→D3，D3 结束上私有链；合格再同步到同步链');
+    toast('点击播放：每件半轴 D1→D2→D3，D3 结束上私有链；合格再同步到联盟链');
   }, 600);
 }
 

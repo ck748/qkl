@@ -61,12 +61,6 @@
                 <span class="stat" :class="statClass(status[a.id])">{{ statText(status[a.id]) }}</span>
               </div>
               <div class="duty">{{ a.duty }}</div>
-              <div class="io">
-                <b>IN</b><span>{{ a.input }}</span>
-              </div>
-              <div class="io">
-                <b>OUT</b><span>{{ a.output }}</span>
-              </div>
               <div class="evrow">
                 <span class="tag">{{ a.owner.split(' / ')[0] }}</span>
                 <span class="tag gate" v-if="a.gate">人工闸门</span>
@@ -92,7 +86,7 @@
             <div
               :key="a.id"
               class="bcard"
-              :class="{ hot: hotId === a.id, soon: a.soon }"
+              :class="{ hot: hotId === a.id, soon: a.soon, running: status[a.id] === 'running', done: status[a.id] === 'done' }"
               :title="a.name + '｜' + a.duty"
               @click="openDetail(a.id)"
             >
@@ -147,12 +141,6 @@
               <span class="stat" :class="statClass(status[a.id])">{{ statText(status[a.id]) }}</span>
             </div>
             <div class="duty">{{ a.duty }}</div>
-            <div class="io">
-              <b>IN</b><span>{{ a.input }}</span>
-            </div>
-            <div class="io">
-              <b>OUT</b><span>{{ a.output }}</span>
-            </div>
             <div class="evrow">
               <span class="tag">{{ a.owner.split(' / ')[0] }}</span>
               <span class="tag gate" v-if="a.gate">人工闸门</span>
@@ -277,51 +265,9 @@
           <span class="st">{{ statText(status[detail.id]) }}</span>
           <button class="close" @click="closeDetail">✕</button>
         </div>
-        <div class="mbody">
-          <div class="sec" v-if="detail.soon">
-            <div class="sl">STATUS</div>
-            <div class="sc warn">即将上线，不参与主流程。能力已定义，等待接入生产环境后启用。</div>
-          </div>
-          <div class="two">
-            <div class="sec">
-              <div class="sl">做什么 / DUTY</div>
-              <div class="sc">{{ detail.duty }}</div>
-            </div>
-            <div class="sec no">
-              <div class="sl">不做什么 / BOUNDARY</div>
-              <div class="sc">{{ detail.notDo }}</div>
-            </div>
-          </div>
-          <div class="two">
-            <div class="sec">
-              <div class="sl">输入 JSON / INPUT</div>
-              <pre class="json">{{ pretty(detail.inJSON) }}</pre>
-            </div>
-            <div class="sec">
-              <div class="sl">输出 JSON / OUTPUT</div>
-              <pre class="json">{{ pretty(detail.outJSON) }}</pre>
-            </div>
-          </div>
-          <div class="sec">
-            <div class="sl">证据引用 / EVIDENCE</div>
-            <div class="mrow2">
-              <span class="evc" v-for="e in evidenceList(detail)" :key="e">{{ e }}</span>
-            </div>
-          </div>
-          <div class="two">
-            <div class="sec">
-              <div class="sl">审计哈希 / AUDIT_HASH</div>
-              <div class="mnote">{{ detail.audit }}</div>
-            </div>
-            <div class="sec">
-              <div class="sl">调用角色 / CALLER</div>
-              <div class="mnote">{{ detail.caller }}{{ detail.gate ? ' · 部署/执行前需人工确认' : ' · 无需人工闸门' }}</div>
-            </div>
-          </div>
-
-          <!-- 扣子（Coze）调用入口 -->
+        <div class="mbody qa-only">
+          <!-- 问答框（置顶，仅此保留） -->
           <div class="sec coze">
-            <div class="sl">扣子（Coze）调用 / COZE API</div>
             <div class="coze-row">
               <input
                 class="coze-input"
@@ -1486,6 +1432,42 @@ export default {
 .bcard.hot::before {
   opacity: 1;
 }
+/* 当前执行环节：放大 + 变琥珀色 + 脉冲发光，突出显示 */
+.bcard.running {
+  transform: scale(1.05) translateY(-2px);
+  border-color: #f59e0b;
+  background: linear-gradient(135deg, #fffdf5 0%, #fff5e0 100%);
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.4), 0 12px 30px rgba(245, 158, 11, 0.3);
+  z-index: 3;
+  animation: bcardPulse 1.4s ease-in-out infinite;
+}
+.bcard.running::before {
+  width: 5px;
+  background: linear-gradient(180deg, #f59e0b, #ef4444);
+  opacity: 1;
+}
+.bcard.running .bhead .bn {
+  color: #b45309;
+  font-weight: 700;
+}
+.bcard.running .bhead .stat {
+  color: #b45309 !important;
+  background: #fef3c7 !important;
+  border-color: #fcd34d !important;
+}
+@keyframes bcardPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.4), 0 12px 30px rgba(245, 158, 11, 0.28); }
+  50% { box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.18), 0 14px 36px rgba(245, 158, 11, 0.42); }
+}
+/* 已完成环节：绿色标识 */
+.bcard.done {
+  border-color: #10b981;
+  background: linear-gradient(135deg, #f2fdfa 0%, #ecfdf5 100%);
+}
+.bcard.done::before {
+  background: linear-gradient(180deg, #10b981, #06b6d4);
+  opacity: 1;
+}
 .bcard.soon {
   opacity: 0.55;
   filter: saturate(0.4);
@@ -2131,9 +2113,12 @@ export default {
   padding: 30px;
 }
 .modal {
-  width: min(780px, 94vw);
-  max-height: 86vh;
-  overflow-y: auto;
+  width: min(1100px, 94vw);
+  height: 88vh;
+  max-height: 88vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   background: #ffffff;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -2197,6 +2182,15 @@ export default {
   flex-direction: column;
   gap: 12px;
 }
+/* 问答弹窗：仅保留问答框，置顶并充满、放大 */
+.mhead2 { flex-shrink: 0; }
+.qa-only { flex: 1; min-height: 0; overflow-y: auto; }
+.qa-only .sec.coze { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 18px; }
+.qa-only .coze-row { gap: 12px; flex-shrink: 0; }
+.qa-only .coze-input { height: 54px; font-size: 16px; padding: 0 16px; }
+.qa-only .coze-row .btn.primary { height: 54px; font-size: 16px; padding: 0 24px; }
+.qa-only .coze-tip, .qa-only .coze-attached, .qa-only .coze-err { font-size: 14px; }
+.qa-only .coze-reply { flex: 1; min-height: 360px; overflow-y: auto; font-size: 15px; padding: 16px 18px; }
 .sec .sl {
   font-size: 12.5px;
   color: var(--t3);

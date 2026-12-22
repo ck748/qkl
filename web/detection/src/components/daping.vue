@@ -2924,4 +2924,62 @@ export default {
   display: inline-block;
   margin-right: 10px;
 }
+
+/* ===== 链上产数大屏：整体可读字体放大覆盖（相同选择器、位置靠后生效） ===== */
+.light-theme .panel-title { font-size: 22px; }
+.light-theme .panel-subtitle { font-size: 14px; }
+.light-theme .stat-icon { font-size: 30px; }
+.light-theme .stat-value { font-size: 32px; }
+.light-theme .stat-label { font-size: 15px; }
+.light-theme .stat-trend { font-size: 13px; }
+.light-theme .feed-header h4 { font-size: 17px; }
+.light-theme .feed-filter span { font-size: 13px; }
+.light-theme .feed-empty { font-size: 15px; }
+.light-theme .feed-top { font-size: 14px; }
+.light-theme .feed-chain { font-size: 13px; }
+.light-theme .feed-status { font-size: 13px; }
+.light-theme .feed-main { font-size: 14px; }
+.light-theme .feed-method { font-size: 14px; }
+.light-theme .feed-param { font-size: 13px; }
+.light-theme .feed-hash { font-size: 12.5px; }
+.light-theme .chain-label { font-size: 14px; }
+.light-theme .chain-tag { font-size: 15px; }
+.light-theme .node-number { font-size: 16px; }
+.light-theme .node-time { font-size: 11px; }
+.light-theme .detail-header h4 { font-size: 17px; }
+.light-theme .block-count { font-size: 14px; }
+.light-theme .block-status { font-size: 14px; }
+.light-theme .detail-item label { font-size: 13px; }
+.light-theme .detail-item span { font-size: 14px; }
+.light-theme .value-code { font-size: 13px !important; }
+.light-theme .block-data label { font-size: 13px; }
+.light-theme .data-key { font-size: 12px; }
+.light-theme .data-value { font-size: 13px; }
+.light-theme .prefix-text { font-size: 15px; }
+.light-theme .custom-input input { font-size: 15px; }
+.light-theme .query-btn { font-size: 15px; }
+.light-theme .query-examples { font-size: 13px; }
+.light-theme .result-title h4 { font-size: 16px; }
+.light-theme .product-id-display { font-size: 18px; }
+.light-theme .status-badge { font-size: 13px; }
+.light-theme .status-time { font-size: 12px; }
+.light-theme .info-label { font-size: 13px; }
+.light-theme .info-value { font-size: 15px; }
+.light-theme .timeline-title { font-size: 15px; }
+.light-theme .timeline-stats { font-size: 13px; }
+.light-theme .scroll-hint { font-size: 12px; }
+.light-theme .marker-icon { font-size: 13px; }
+.light-theme .timeline-stage { font-size: 14px; }
+.light-theme .timeline-time { font-size: 12px; }
+.light-theme .timeline-desc { font-size: 13px; }
+.light-theme .timeline-meta { font-size: 12px; }
+.light-theme .queries-header h4 { font-size: 15px; }
+.light-theme .queries-count { font-size: 13px; }
+.light-theme .query-id { font-size: 14px; }
+.light-theme .query-time { font-size: 12px; }
+.light-theme .query-status { font-size: 11px; }
+.light-theme .status-item { font-size: 13px; }
+.light-theme .info-item { font-size: 13px; }
+.light-theme .btn-label { font-size: 13px; }
+.light-theme .time-label { font-size: 13px; }
 </style>
