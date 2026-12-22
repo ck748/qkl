@@ -245,3 +245,173 @@ java.net.NoRouteToHostException: No route to host
 	at java.base/java.lang.Thread.run(Thread.java:840) ~[na:na]
 
 2026-12-21T09:49:07.938+08:00  WARN 85525 --- [bo-auto-connect] c.g.d.hardware.service.AuboRobotService  : [AUBO] 自动连接失败，请手动调用 POST /aubo/connect
+[[1;34mINFO[m] Scanning for projects...
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m---------------------< [0;36mcom.ggbond:defectDetection[0;1m >---------------------[m
+[[1;34mINFO[m] [1mBuilding defectDetection 0.0.1-SNAPSHOT[m
+[[1;34mINFO[m] [1m--------------------------------[ jar ]---------------------------------[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m>>> [0;32mspring-boot-maven-plugin:3.2.2:run[m [1m(default-cli)[0;1m > [0;1mtest-compile[m @ [36mdefectDetection[0;1m >>>[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.3.1:resources[m [1m(default-resources)[m @ [36mdefectDetection[0;1m ---[m
+[[1;34mINFO[m] Copying 2 resources from src/main/resources to target/classes
+[[1;34mINFO[m] Copying 1439 resources from src/main/resources to target/classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.11.0:compile[m [1m(default-compile)[m @ [36mdefectDetection[0;1m ---[m
+[[1;34mINFO[m] Changes detected - recompiling the module! :source
+[[1;34mINFO[m] Compiling 318 source files with javac [debug release 17] to target/classes
+[[1;33mWARNING[m] /root/qkl/defectDetection/src/main/java/com/ggbond/defectdetection/software/common/CommonResource.java:[29,5] Not generating getService(): A method with that name already exists
+[[1;33mWARNING[m] /root/qkl/defectDetection/src/main/java/com/ggbond/defectdetection/software/common/CommonResource.java:[40,5] Not generating getWorkOrderQueue(): A method with that name already exists
+[[1;33mWARNING[m] /root/qkl/defectDetection/src/main/java/com/ggbond/defectdetection/software/common/CommonResource.java:[45,5] Not generating getStatus(): A method with that name already exists
+[[1;33mWARNING[m] /root/qkl/defectDetection/src/main/java/com/ggbond/defectdetection/software/common/CommonResource.java:[47,30] Not generating setStatus(): A method with that name already exists
+[[1;33mWARNING[m] /root/qkl/defectDetection/src/main/java/com/ggbond/defectdetection/software/common/CommonResource.java:[50,5] Not generating getSeq(): A method with that name already exists
+[[1;33mWARNING[m] /root/qkl/defectDetection/src/main/java/com/ggbond/defectdetection/software/common/CommonResource.java:[52,5] Not generating getCurrentNum(): A method with that name already exists
+[[1;33mWARNING[m] /root/qkl/defectDetection/src/main/java/com/ggbond/defectdetection/software/common/CommonResource.java:[54,5] Not generating getDetectSum(): A method with that name already exists
+[[1;33mWARNING[m] /root/qkl/defectDetection/src/main/java/com/ggbond/defectdetection/dto/WarningsDto.java:[17,1] Generating equals/hashCode implementation but without a call to superclass, even though this class does not extend java.lang.Object. If this is intentional, add '@EqualsAndHashCode(callSuper=false)' to your type.
+[[1;34mINFO[m] /root/qkl/defectDetection/src/main/java/com/ggbond/defectdetection/software/face/RealtimeInterface.java: /root/qkl/defectDetection/src/main/java/com/ggbond/defectdetection/software/face/RealtimeInterface.java uses or overrides a deprecated API.
+[[1;34mINFO[m] /root/qkl/defectDetection/src/main/java/com/ggbond/defectdetection/software/face/RealtimeInterface.java: Recompile with -Xlint:deprecation for details.
+[[1;34mINFO[m] /root/qkl/defectDetection/src/main/java/com/ggbond/defectdetection/common/Result.java: Some input files use unchecked or unsafe operations.
+[[1;34mINFO[m] /root/qkl/defectDetection/src/main/java/com/ggbond/defectdetection/common/Result.java: Recompile with -Xlint:unchecked for details.
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.3.1:testResources[m [1m(default-testResources)[m @ [36mdefectDetection[0;1m ---[m
+[[1;34mINFO[m] skip non existing resourceDirectory /root/qkl/defectDetection/src/test/resources
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.11.0:testCompile[m [1m(default-testCompile)[m @ [36mdefectDetection[0;1m ---[m
+[[1;34mINFO[m] Changes detected - recompiling the module! :dependency
+[[1;34mINFO[m] Compiling 1 source file with javac [debug release 17] to target/test-classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m<<< [0;32mspring-boot-maven-plugin:3.2.2:run[m [1m(default-cli)[0;1m < [0;1mtest-compile[m @ [36mdefectDetection[0;1m <<<[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mspring-boot-maven-plugin:3.2.2:run[m [1m(default-cli)[m @ [36mdefectDetection[0;1m ---[m
+[[1;34mINFO[m] Attaching agents: []
+✅ 开始启动智检控-精密元件智能监测系统...
+✅ 开始启动智检控-精密元件智能监测系统...
+2026-12-21T20:09:30.671+08:00  INFO 1428318 --- [  restartedMain] c.g.d.DefectDetectionApplication         : Starting DefectDetectionApplication using Java 17.0.21.1 with PID 1428318 (/root/qkl/defectDetection/target/classes started by root in /root/qkl/defectDetection)
+2026-12-21T20:09:30.676+08:00  INFO 1428318 --- [  restartedMain] c.g.d.DefectDetectionApplication         : No active profile set, falling back to 1 default profile: "default"
+2026-12-21T20:09:30.724+08:00  INFO 1428318 --- [  restartedMain] .e.DevToolsPropertyDefaultsPostProcessor : Devtools property defaults active! Set 'spring.devtools.add-properties' to 'false' to disable
+2026-12-21T20:09:30.724+08:00  INFO 1428318 --- [  restartedMain] .e.DevToolsPropertyDefaultsPostProcessor : For additional web related logging consider setting the 'logging.level.web' property to 'DEBUG'
+2026-12-21T20:09:32.590+08:00  INFO 1428318 --- [  restartedMain] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 8081 (http)
+2026-12-21T20:09:32.603+08:00  INFO 1428318 --- [  restartedMain] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-21T20:09:32.604+08:00  INFO 1428318 --- [  restartedMain] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.18]
+2026-12-21T20:09:32.663+08:00  INFO 1428318 --- [  restartedMain] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-12-21T20:09:32.664+08:00  INFO 1428318 --- [  restartedMain] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 1939 ms
+
+========================================
+📊 初始化次数：第 1 次
+=== 加载的数据源配置 ===
+URL: jdbc:mysql://localhost:3306/defect_detection?useUnicode=true&characterEncoding=utf-8&useSSL=true&serverTimezone=UTC
+Username: root
+Password: 123456
+Driver: com.mysql.cj.jdbc.Driver
+========================================
+
+2026-12-21T20:09:32.766+08:00  INFO 1428318 --- [  restartedMain] c.g.d.chain.common.ChainCertResolver     : [consortium-chain] 证书已就绪: /tmp/defect-detection-cert-consortium-chain
+2026-12-21T20:09:32.832+08:00  INFO 1428318 --- [  restartedMain] o.f.bcos.sdk.network.ConnectionManager   :  all connections, size: 1, list: [ConnectionInfo{host='127.0.0.1', port=20201}]
+2026-12-21T20:09:32.832+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.network.NetworkImp    : 
+* TRACE INFORMATION:
+----------------------------
+====> STEP1: try to connect nodes with ecdsa context...
+
+2026-12-21T20:09:32.832+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.network.NetworkImp    : ====> <==== STEP1-1: Load certificates for ecdsa context success..., start connManager with ECDSA sslContext
+2026-12-21T20:09:32.896+08:00  INFO 1428318 --- [  restartedMain] o.f.bcos.sdk.network.ConnectionManager   :  build ECDSA ssl context with configured certificates 
+2026-12-21T20:09:33.379+08:00  INFO 1428318 --- [  restartedMain] o.f.bcos.sdk.network.ConnectionManager   :  ssl handshake success 127.0.0.1:20201
+2026-12-21T20:09:33.381+08:00  INFO 1428318 --- [ntLoopGroup-2-1] o.fisco.bcos.sdk.network.ChannelHandler  :  handshake success, host: 127.0.0.1, port: 20201, ctx: 1181497032
+2026-12-21T20:09:33.477+08:00  INFO 1428318 --- [ntLoopGroup-2-1] org.fisco.bcos.sdk.channel.ChannelImp    :  node: ClientVersion{version='2.11.0', supportedVersion='2.11.0', chainId='1', buildTime='20240520 01:38:47', buildType='Linux/g++/Release', gitBranch='HEAD', gitCommitHash='bee4dda033297443f02774973445d954933db885'}, content: {"id":0,"jsonrpc":"2.0","result":{"Build Time":"20240520 01:38:47","Build Type":"Linux/g++/Release","Chain Id":"1","FISCO-BCOS Version":"2.11.0","Git Branch":"HEAD","Git Commit Hash":"bee4dda033297443f02774973445d954933db885","Supported Version":"2.11.0"}}
+
+2026-12-21T20:09:33.479+08:00  INFO 1428318 --- [ntLoopGroup-2-1] org.fisco.bcos.sdk.channel.ChannelImp    :  support channel handshake node
+2026-12-21T20:09:33.486+08:00  INFO 1428318 --- [ntLoopGroup-2-1] org.fisco.bcos.sdk.channel.ChannelImp    :  channel protocol handshake success, set socket channel protocol, host: 127.0.0.1:20201, channel protocol: ChannelProtocol [protocol=3, nodeVersion=2.11.0, EnumProtocol=VERSION_3]
+2026-12-21T20:09:33.501+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.channel.ChannelImp    :  Connect to  nodes: 127.0.0.1:20201, 
+2026-12-21T20:09:33.502+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.BcosSDK               : create BcosSDK, start channel success, cryptoType: 0
+2026-12-21T20:09:33.505+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.BcosSDK               : create BcosSDK, start channel succ, channelProcessorThreadSize: 40, receiptProcessorThreadSize: 40
+2026-12-21T20:09:33.518+08:00  INFO 1428318 --- [  restartedMain] o.f.b.s.service.GroupManagerServiceImpl  : registerBlockNumberNotifyHandler
+2026-12-21T20:09:33.519+08:00  INFO 1428318 --- [  restartedMain] o.f.b.s.service.GroupManagerServiceImpl  : registerTransactionNotifyHandler
+2026-12-21T20:09:33.556+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.BcosSDK               : create BcosSDK, create groupManagerService success
+2026-12-21T20:09:34.281+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.amop.AmopImp          : update subscribe inform 1 peers
+2026-12-21T20:09:34.288+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.amop.AmopImp          : amop module started
+2026-12-21T20:09:34.288+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.amop.AmopImp          : update subscribe inform 1 peers
+2026-12-21T20:09:34.289+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.BcosSDK               : create BcosSDK, create Amop success
+2026-12-21T20:09:34.372+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.client.Client         : build client success for group 1, crypto type 0
+2026-12-21T20:09:34.372+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.BcosSDK               : create client for group 1 success
+2026-12-21T20:09:34.409+08:00  INFO 1428318 --- [  restartedMain] c.g.d.c.c.AbstractChainClientProvider    : ✅ [consortium-chain] 连接成功, 节点=127.0.0.1:20201, 群组=1, 区块高度=117, 交易地址=0xc4ed1f3c743179c6bfe40f4040741f56aaba77e0
+2026-12-21T20:09:34.413+08:00  INFO 1428318 --- [  restartedMain] c.g.d.chain.common.ChainCertResolver     : [private-chain] 证书已就绪: /tmp/defect-detection-cert-private-chain
+2026-12-21T20:09:34.413+08:00  INFO 1428318 --- [  restartedMain] o.f.bcos.sdk.network.ConnectionManager   :  all connections, size: 1, list: [ConnectionInfo{host='127.0.0.1', port=20200}]
+2026-12-21T20:09:34.413+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.network.NetworkImp    : 
+* TRACE INFORMATION:
+----------------------------
+====> STEP1: try to connect nodes with ecdsa context...
+
+2026-12-21T20:09:34.413+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.network.NetworkImp    : ====> <==== STEP1-1: Load certificates for ecdsa context success..., start connManager with ECDSA sslContext
+2026-12-21T20:09:34.419+08:00  INFO 1428318 --- [  restartedMain] o.f.bcos.sdk.network.ConnectionManager   :  build ECDSA ssl context with configured certificates 
+2026-12-21T20:09:34.538+08:00  INFO 1428318 --- [ntLoopGroup-3-1] o.fisco.bcos.sdk.network.ChannelHandler  :  handshake success, host: 127.0.0.1, port: 20200, ctx: 2962887
+2026-12-21T20:09:34.538+08:00  INFO 1428318 --- [  restartedMain] o.f.bcos.sdk.network.ConnectionManager   :  ssl handshake success 127.0.0.1:20200
+2026-12-21T20:09:34.540+08:00  INFO 1428318 --- [ntLoopGroup-3-1] org.fisco.bcos.sdk.channel.ChannelImp    :  node: ClientVersion{version='2.11.0', supportedVersion='2.11.0', chainId='1', buildTime='20240520 01:38:47', buildType='Linux/g++/Release', gitBranch='HEAD', gitCommitHash='bee4dda033297443f02774973445d954933db885'}, content: {"id":1,"jsonrpc":"2.0","result":{"Build Time":"20240520 01:38:47","Build Type":"Linux/g++/Release","Chain Id":"1","FISCO-BCOS Version":"2.11.0","Git Branch":"HEAD","Git Commit Hash":"bee4dda033297443f02774973445d954933db885","Supported Version":"2.11.0"}}
+
+2026-12-21T20:09:34.540+08:00  INFO 1428318 --- [ntLoopGroup-3-1] org.fisco.bcos.sdk.channel.ChannelImp    :  support channel handshake node
+2026-12-21T20:09:34.541+08:00  INFO 1428318 --- [ntLoopGroup-3-1] org.fisco.bcos.sdk.channel.ChannelImp    :  channel protocol handshake success, set socket channel protocol, host: 127.0.0.1:20200, channel protocol: ChannelProtocol [protocol=3, nodeVersion=2.11.0, EnumProtocol=VERSION_3]
+2026-12-21T20:09:34.568+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.channel.ChannelImp    :  Connect to  nodes: 127.0.0.1:20200, 
+2026-12-21T20:09:34.569+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.BcosSDK               : create BcosSDK, start channel success, cryptoType: 0
+2026-12-21T20:09:34.569+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.BcosSDK               : create BcosSDK, start channel succ, channelProcessorThreadSize: 40, receiptProcessorThreadSize: 40
+2026-12-21T20:09:34.570+08:00  INFO 1428318 --- [  restartedMain] o.f.b.s.service.GroupManagerServiceImpl  : registerBlockNumberNotifyHandler
+2026-12-21T20:09:34.570+08:00  INFO 1428318 --- [  restartedMain] o.f.b.s.service.GroupManagerServiceImpl  : registerTransactionNotifyHandler
+2026-12-21T20:09:34.576+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.BcosSDK               : create BcosSDK, create groupManagerService success
+2026-12-21T20:09:34.746+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.amop.AmopImp          : update subscribe inform 1 peers
+2026-12-21T20:09:34.746+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.amop.AmopImp          : amop module started
+2026-12-21T20:09:34.746+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.amop.AmopImp          : update subscribe inform 1 peers
+2026-12-21T20:09:34.746+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.BcosSDK               : create BcosSDK, create Amop success
+2026-12-21T20:09:34.821+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.client.Client         : build client success for group 1, crypto type 0
+2026-12-21T20:09:34.822+08:00  INFO 1428318 --- [  restartedMain] org.fisco.bcos.sdk.BcosSDK               : create client for group 1 success
+2026-12-21T20:09:34.847+08:00  INFO 1428318 --- [  restartedMain] c.g.d.c.c.AbstractChainClientProvider    : ✅ [private-chain] 连接成功, 节点=127.0.0.1:20200, 群组=1, 区块高度=286, 交易地址=0x1f8e853a496375b3b1635a0c2c9665a381a201a7
+2026-12-21T20:09:34.850+08:00  WARN 1428318 --- [  restartedMain] ConfigServletWebServerApplicationContext : Exception encountered during context initialization - cancelling refresh attempt: org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'consortiumChainHalfShaftQualityService': Lookup method resolution failed
+2026-12-21T20:09:34.854+08:00  INFO 1428318 --- [  restartedMain] o.apache.catalina.core.StandardService   : Stopping service [Tomcat]
+2026-12-21T20:09:34.877+08:00  INFO 1428318 --- [  restartedMain] .s.b.a.l.ConditionEvaluationReportLogger : 
+
+Error starting ApplicationContext. To display the condition evaluation report re-run your application with 'debug' enabled.
+2026-12-21T20:09:34.896+08:00 ERROR 1428318 --- [  restartedMain] o.s.boot.SpringApplication               : Application run failed
+
+org.springframework.beans.factory.BeanCreationException: Error creating bean with name 'consortiumChainHalfShaftQualityService': Lookup method resolution failed
+	at org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessor.checkLookupMethods(AutowiredAnnotationBeanPostProcessor.java:497) ~[spring-beans-6.1.3.jar:6.1.3]
+	at org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessor.determineCandidateConstructors(AutowiredAnnotationBeanPostProcessor.java:367) ~[spring-beans-6.1.3.jar:6.1.3]
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.determineConstructorsFromBeanPostProcessors(AbstractAutowireCapableBeanFactory.java:1293) ~[spring-beans-6.1.3.jar:6.1.3]
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBeanInstance(AbstractAutowireCapableBeanFactory.java:1188) ~[spring-beans-6.1.3.jar:6.1.3]
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.doCreateBean(AbstractAutowireCapableBeanFactory.java:561) ~[spring-beans-6.1.3.jar:6.1.3]
+	at org.springframework.beans.factory.support.AbstractAutowireCapableBeanFactory.createBean(AbstractAutowireCapableBeanFactory.java:521) ~[spring-beans-6.1.3.jar:6.1.3]
+	at org.springframework.beans.factory.support.AbstractBeanFactory.lambda$doGetBean$0(AbstractBeanFactory.java:325) ~[spring-beans-6.1.3.jar:6.1.3]
+	at org.springframework.beans.factory.support.DefaultSingletonBeanRegistry.getSingleton(DefaultSingletonBeanRegistry.java:234) ~[spring-beans-6.1.3.jar:6.1.3]
+	at org.springframework.beans.factory.support.AbstractBeanFactory.doGetBean(AbstractBeanFactory.java:323) ~[spring-beans-6.1.3.jar:6.1.3]
+	at org.springframework.beans.factory.support.AbstractBeanFactory.getBean(AbstractBeanFactory.java:199) ~[spring-beans-6.1.3.jar:6.1.3]
+	at org.springframework.beans.factory.support.DefaultListableBeanFactory.preInstantiateSingletons(DefaultListableBeanFactory.java:975) ~[spring-beans-6.1.3.jar:6.1.3]
+	at org.springframework.context.support.AbstractApplicationContext.finishBeanFactoryInitialization(AbstractApplicationContext.java:959) ~[spring-context-6.1.3.jar:6.1.3]
+	at org.springframework.context.support.AbstractApplicationContext.refresh(AbstractApplicationContext.java:624) ~[spring-context-6.1.3.jar:6.1.3]
+	at org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext.refresh(ServletWebServerApplicationContext.java:146) ~[spring-boot-3.2.2.jar:3.2.2]
+	at org.springframework.boot.SpringApplication.refresh(SpringApplication.java:754) ~[spring-boot-3.2.2.jar:3.2.2]
+	at org.springframework.boot.SpringApplication.refreshContext(SpringApplication.java:456) ~[spring-boot-3.2.2.jar:3.2.2]
+	at org.springframework.boot.SpringApplication.run(SpringApplication.java:334) ~[spring-boot-3.2.2.jar:3.2.2]
+	at org.springframework.boot.builder.SpringApplicationBuilder.run(SpringApplicationBuilder.java:149) ~[spring-boot-3.2.2.jar:3.2.2]
+	at com.ggbond.defectdetection.DefectDetectionApplication.main(DefectDetectionApplication.java:38) ~[classes/:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[na:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77) ~[na:na]
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569) ~[na:na]
+	at org.springframework.boot.devtools.restart.RestartLauncher.run(RestartLauncher.java:50) ~[spring-boot-devtools-3.2.2.jar:3.2.2]
+Caused by: java.lang.IllegalStateException: Failed to introspect Class [com.ggbond.defectdetection.chain.consortiumchain.service.HalfShaftQualityService] from ClassLoader [org.springframework.boot.devtools.restart.classloader.RestartClassLoader@1317bbf4]
+	at org.springframework.util.ReflectionUtils.getDeclaredMethods(ReflectionUtils.java:483) ~[spring-core-6.1.3.jar:6.1.3]
+	at org.springframework.util.ReflectionUtils.doWithLocalMethods(ReflectionUtils.java:320) ~[spring-core-6.1.3.jar:6.1.3]
+	at org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessor.checkLookupMethods(AutowiredAnnotationBeanPostProcessor.java:475) ~[spring-beans-6.1.3.jar:6.1.3]
+	... 23 common frames omitted
+Caused by: java.lang.NoClassDefFoundError: com/ggbond/defectdetection/chain/consortiumchain/model/bo/HalfShaftQualityRecordQualifiedShaftInputBO
+	at java.base/java.lang.Class.getDeclaredMethods0(Native Method) ~[na:na]
+	at java.base/java.lang.Class.privateGetDeclaredMethods(Class.java:3404) ~[na:na]
+	at java.base/java.lang.Class.getDeclaredMethods(Class.java:2506) ~[na:na]
+	at org.springframework.util.ReflectionUtils.getDeclaredMethods(ReflectionUtils.java:465) ~[spring-core-6.1.3.jar:6.1.3]
+	... 25 common frames omitted
+Caused by: java.lang.ClassNotFoundException: com.ggbond.defectdetection.chain.consortiumchain.model.bo.HalfShaftQualityRecordQualifiedShaftInputBO
+	at java.base/jdk.internal.loader.BuiltinClassLoader.loadClass(BuiltinClassLoader.java:641) ~[na:na]
+	at java.base/jdk.internal.loader.ClassLoaders$AppClassLoader.loadClass(ClassLoaders.java:188) ~[na:na]
+	at java.base/java.lang.ClassLoader.loadClass(ClassLoader.java:525) ~[na:na]
+	at java.base/java.lang.Class.forName0(Native Method) ~[na:na]
+	at java.base/java.lang.Class.forName(Class.java:469) ~[na:na]
+	at org.springframework.boot.devtools.restart.classloader.RestartClassLoader.loadClass(RestartClassLoader.java:121) ~[spring-boot-devtools-3.2.2.jar:3.2.2]
+	at java.base/java.lang.ClassLoader.loadClass(ClassLoader.java:525) ~[na:na]
+	... 29 common frames omitted
+

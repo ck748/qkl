@@ -231,6 +231,7 @@
       :lock-scroll="false"
       custom-class="ai-dialog"
       @closed="resetAi"
+      :before-close="handleAiBeforeClose"
     >
       <!-- 分析结果 -->
       <div class="ai-result">
@@ -301,6 +302,7 @@
       <span slot="footer" class="ai-dialog-footer">
         <el-button v-if="aiFinished" size="small" @click="aiDialog = false">关闭</el-button>
         <el-button size="small" v-if="aiFinished && aiRecordId" type="primary" icon="el-icon-document" @click="goReport">查看详细报告</el-button>
+        <el-button v-if="!aiFinished" size="small" type="danger" plain icon="el-icon-video-pause" :disabled="!aiLoading" @click="stopAnalyze()">停止分析</el-button>
         <el-button v-if="!aiFinished" size="small" type="primary" :loading="aiLoading" disabled>分析中…</el-button>
       </span>
     </el-dialog>
@@ -371,6 +373,8 @@ export default {
       aiDialog: false,
       aiStarted: false,
       aiLoading: false,
+      aiAbort: null,
+      aiRunSeq: 0,
       aiTargetId: null,
       aiContractName: '',
       aiVulns: [],
@@ -812,6 +816,11 @@ export default {
     },
 
     resetAi() {
+      this.aiRunSeq += 1;
+      if (this.aiAbort) {
+        try { this.aiAbort.abort(); } catch (e) {}
+        this.aiAbort = null;
+      }
       this.aiStarted = false;
       this.aiLoading = false;
       this.aiVulns = [];
@@ -848,6 +857,12 @@ export default {
       if (!id) {
         return;
       }
+      const runId = ++this.aiRunSeq;
+      if (this.aiAbort) {
+        try { this.aiAbort.abort(); } catch (e) {}
+      }
+      const abort = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      this.aiAbort = abort;
       this.aiLoading = true;
       this.aiStarted = true;
       this.aiDone = 0;
@@ -858,6 +873,9 @@ export default {
 
       this.fetchSource(id)
         .then(detail => {
+          if (runId !== this.aiRunSeq) {
+            return null;
+          }
           this.aiContractName = detail.name + '  #' + detail.id;
           this.aiRawName = detail.name || '';
           this.aiAddress = detail.address || '';
@@ -867,10 +885,14 @@ export default {
             body: JSON.stringify({
               source: detail.source || '',
               vulns: AI_VULNS.map(v => v.key)
-            })
+            }),
+            signal: abort ? abort.signal : undefined
           });
         })
         .then(resp => {
+          if (!resp || runId !== this.aiRunSeq) {
+            return;
+          }
           if (!resp.ok || !resp.body) {
             if (resp.status === 502 || resp.status === 503 || resp.status === 504) {
               throw new Error('分析服务未就绪（可能刚开机正在加载模型，约需 3 分钟），请稍后重试');
@@ -881,20 +903,30 @@ export default {
           const decoder = new TextDecoder('utf-8');
           let buffer = '';
           const pump = () => reader.read().then(({ done, value }) => {
+            if (runId !== this.aiRunSeq) {
+              return;
+            }
             if (done) {
               this.aiLoading = false;
+              if (this.aiAbort === abort) {
+                this.aiAbort = null;
+              }
               return;
             }
             buffer += decoder.decode(value, { stream: true });
             const lines = buffer.split('\n');
             buffer = lines.pop();
-            lines.forEach(line => this.handleAiLine(line));
+            lines.forEach(line => this.handleAiLine(line, runId));
             return pump();
           });
           return pump();
         })
         .catch(err => {
+          if (runId !== this.aiRunSeq) {
+            return;
+          }
           this.aiLoading = false;
+          this.aiAbort = null;
           this.aiVulns = this.aiVulns.map(v =>
             v.pending ? Object.assign({}, v, { pending: false, error: '未完成' }) : v
           );
@@ -902,7 +934,50 @@ export default {
         });
     },
 
-    handleAiLine(line) {
+    /* 停止分析：通知后端中断模型推理与翻译，并断开前端流 */
+    stopAnalyze(closeDialog) {
+      const wasLoading = this.aiLoading && !this.aiFinished;
+      this.aiRunSeq += 1;
+      if (this.aiAbort) {
+        try { this.aiAbort.abort(); } catch (e) {}
+        this.aiAbort = null;
+      }
+      this.aiLoading = false;
+      if (wasLoading) {
+        fetch('/ai/analyze/cancel', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}'
+        }).catch(() => {});
+        this.$message.success('已停止分析');
+      }
+      if (closeDialog !== false) {
+        this.aiDialog = false;
+      }
+    },
+
+    /* 点右上角 X：分析进行中先确认，确认后停止分析再关闭 */
+    handleAiBeforeClose(done) {
+      if (this.aiFinished || !this.aiLoading) {
+        done();
+        return;
+      }
+      this.$confirm('AI 分析仍在进行中，关闭窗口会同时停止本次分析，确定停止吗？', '停止分析', {
+        confirmButtonText: '停止并关闭',
+        cancelButtonText: '继续分析',
+        type: 'warning',
+        closeOnClickModal: false,
+        lockScroll: false
+      }).then(() => {
+        this.stopAnalyze(false);
+        done();
+      }).catch(() => {});
+    },
+
+    handleAiLine(line, runId) {
+      if (runId !== undefined && runId !== this.aiRunSeq) {
+        return;
+      }
       if (!line || !line.trim()) {
         return;
       }
@@ -979,6 +1054,7 @@ export default {
       } else if (msg.event === 'done') {
         this.aiElapsed = msg.seconds;
         this.aiLoading = false;
+        this.aiAbort = null;
         this.saveRecord();
       }
     },
