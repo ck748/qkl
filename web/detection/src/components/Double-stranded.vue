@@ -11,7 +11,7 @@
           <div class="chain-container">
             <div class="chain-item">
               <div class="chain-line">
-                <div class="line-dot blue-dot"></div>
+                <div class="line-dot" :class="chainAvailable('private') ? 'blue-dot' : 'red-dot'"></div>
                 <div class="line-bar blue-bar"></div>
               </div>
               <div class="chain-content">
@@ -21,7 +21,7 @@
             </div>
             <div class="chain-item">
               <div class="chain-line">
-                <div class="line-dot blue-dot"></div>
+                <div class="line-dot" :class="chainAvailable('consortium') ? 'blue-dot' : 'red-dot'"></div>
                 <div class="line-bar blue-bar"></div>
               </div>
               <div class="chain-content">
@@ -31,8 +31,11 @@
             </div>
           </div>
         </div>
+        <el-button type="primary" :loading="syncing" @click="handleSync" icon="el-icon-refresh" class="sync-btn">
+          {{ syncing ? '同步中...' : '跨链同步' }}
+        </el-button>
       </div>
-      
+
       <div class="info-block card">
         <div class="block-icon success">
           <i class="el-icon-position"></i>
@@ -40,10 +43,10 @@
         <div class="block-content">
           <div class="block-title">路由</div>
           <div class="block-subtitle">已接入路由</div>
-          <div class="block-value">2条</div>
+          <div class="block-value">{{ loaded ? syncData.routerInfo.routeCount + '条' : '--' }}</div>
         </div>
       </div>
-      
+
       <div class="info-block card">
         <div class="block-icon warning">
           <i class="el-icon-box"></i>
@@ -51,10 +54,10 @@
         <div class="block-content">
           <div class="block-title">资源</div>
           <div class="block-subtitle">已有资源</div>
-          <div class="block-value">8个</div>
+          <div class="block-value">{{ loaded ? syncData.routerInfo.resourceCount + '个' : '--' }}</div>
         </div>
       </div>
-      
+
       <div class="info-block card">
         <div class="block-icon danger">
           <i class="el-icon-refresh"></i>
@@ -62,10 +65,9 @@
         <div class="block-content">
           <div class="block-title">事务支持</div>
           <div class="block-subtitle">支持事务形式</div>
-          <div class="block-value">12个</div>
-          <div class="transaction-list">
-            <div class="transaction-item">两阶段事务</div>
-            <div class="transaction-item">HPLC</div>
+          <div class="block-value">{{ loaded ? syncData.routerInfo.transactionTypes.length + '个' : '--' }}</div>
+          <div class="transaction-list" v-if="loaded">
+            <div class="transaction-item" v-for="t in syncData.routerInfo.transactionTypes" :key="t">{{ t }}</div>
           </div>
         </div>
       </div>
@@ -83,48 +85,39 @@
         <table class="info-table">
           <tr>
             <td class="label">操作系统名称:</td>
-            <td class="value">Ubuntu 64位</td>
+            <td class="value">{{ loaded ? (sys.osName || '-') : '' }}</td>
           </tr>
           <tr>
             <td class="label">操作系统架构:</td>
-            <td class="value">x86_64</td>
+            <td class="value">{{ loaded ? (sys.osArch || '-') : '' }}</td>
           </tr>
           <tr>
             <td class="label">操作系统版本:</td>
-            <td class="value">10.16</td>
+            <td class="value">{{ loaded ? (sys.osVersion || '-') : '' }}</td>
           </tr>
           <tr>
             <td class="label">JVM名称:</td>
-            <td class="value">OpenJDK 64-Bit Server VM</td>
+            <td class="value">{{ loaded ? (sys.jvmName || '-') : '' }}</td>
           </tr>
           <tr>
             <td class="label">JVM成员:</td>
-            <td class="value">AdoptOpenJDK</td>
+            <td class="value">{{ loaded ? (sys.jvmVendor || '-') : '' }}</td>
           </tr>
           <tr>
             <td class="label">JVM版本:</td>
-            <td class="value">11.0.8+10</td>
+            <td class="value">{{ loaded ? (sys.jvmVersion || '-') : '' }}</td>
           </tr>
           <tr>
             <td class="label">密码学组件名:</td>
-            <td class="value">SUN</td>
+            <td class="value">{{ loaded ? (sys.cryptoProviders || '-') : '' }}</td>
           </tr>
           <tr>
             <td class="label">密码学组件版本:</td>
-            <td class="value">11.0</td>
+            <td class="value">{{ loaded ? (sys.cryptoVersions || '-') : '' }}</td>
           </tr>
           <tr>
             <td class="label">已配置的隔离路径:</td>
-            <td class="value path-value">secp256k1,x25519,secp256r1,secp384r1,secp521r1,x448,fifnk2048,fifnk3072,ifdnk4096,fifnk6144,fifnk6182</td>
-          </tr>
-          <tr>
-            <td class="label">密码学组件详细信息:</td>
-            <td class="value">
-              SUN (DSA keyParameter generation; DSA signing; SHA-1, MD5 digits);<br>
-              SecureRandom X.509 certificates; PKCS12_UKS & KOS keystores; PKIX<br>
-              CertPathValidator; PKIX CertPathBuilder; LDAP Collection CertStores;<br>
-              JavaPolicy Policy; JavaLoginConfig Configuration)
-            </td>
+            <td class="value path-value">{{ loaded ? (sys.isolationPaths || '-') : '' }}</td>
           </tr>
         </table>
       </div>
@@ -139,7 +132,7 @@
         </div>
       </div>
       <div class="info-content">
-        <el-table :data="chainRows" style="width: 100%" stripe empty-text="正在读取链节点数据...">
+        <el-table :data="chainRows" style="width: 100%" stripe :empty-text="loaded ? '无数据' : '请先点击跨链同步'">
           <el-table-column prop="chainLabel" label="链名称" width="120" />
           <el-table-column label="群组" width="100">
             <template #default="scope">
@@ -167,7 +160,6 @@
             </template>
           </el-table-column>
         </el-table>
-        <div v-if="loadError" class="chain-load-error">{{ loadError }}</div>
       </div>
     </div>
 
@@ -183,28 +175,29 @@
         <table class="info-table">
           <tr>
             <td class="label">跨链路由版本:</td>
-            <td class="value">v1.1.0</td>
+            <td class="value">{{ loaded ? (router.version || '-') : '' }}</td>
           </tr>
           <tr>
-            <td class="label">已加载的硬件:</td>
-            <td class="value hardware-value">BOOS2.0,GAL_BOOS2.0,Fabric1.4</td>
+            <td class="label">已加载的插件:</td>
+            <td class="value hardware-value">{{ loaded ? (router.loadedStubs || '-') : '' }}</td>
           </tr>
           <tr>
             <td class="label">RPC接入配置:</td>
-            <td class="value">127.0.0.1:8250</td>
+            <td class="value">{{ loaded ? (router.rpcAddress || '-') : '' }}</td>
           </tr>
           <tr>
             <td class="label">P2P接入配置:</td>
-            <td class="value">0.0.0.0:25500</td>
+            <td class="value">{{ loaded ? (router.p2pAddress || '-') : '' }}</td>
           </tr>
           <tr>
             <td class="label">管理员账号:</td>
-            <td class="value">org1-admin</td>
+            <td class="value">{{ loaded ? (router.adminAccount || '-') : '' }}</td>
           </tr>
         </table>
       </div>
     </div>
-    <!-- 链详情 -->
+
+    <!-- 链详情弹窗 -->
     <el-dialog :visible.sync="detailVisible" title="链详情" width="520px">
       <table class="info-table" v-if="detailRow">
         <tr>
@@ -237,6 +230,32 @@
         </tr>
       </table>
     </el-dialog>
+
+    <!-- 跨链同步进度弹窗 -->
+    <el-dialog :visible.sync="syncModal" width="50%" :show-close="false"
+      :close-on-click-modal="false" :close-on-press-escape="false" custom-class="sync-dialog" center>
+      <div class="sync-modal">
+        <div class="sync-anim">
+          <span class="orbit"><i></i></span>
+          <div class="chain-node src">私</div>
+          <div class="chain-node dst">联</div>
+        </div>
+        <div class="sync-title">正在跨链同步数据</div>
+        <div class="sync-step" :class="{ active: syncStep >= 0, done: syncStep > 0 }">
+          <i :class="syncStep > 0 ? 'el-icon-circle-check' : 'el-icon-loading'"></i>
+          连接链节点与 WeCross 路由器
+        </div>
+        <div class="sync-step" :class="{ active: syncStep >= 1, done: syncStep > 1 }">
+          <i :class="syncStep > 1 ? 'el-icon-circle-check' : (syncStep === 1 ? 'el-icon-loading' : 'el-icon-time')"></i>
+          读取私有链 / 联盟链区块数据
+        </div>
+        <div class="sync-step" :class="{ active: syncStep >= 2 }">
+          <i :class="syncStep > 2 || loaded ? 'el-icon-circle-check' : (syncStep === 2 ? 'el-icon-loading' : 'el-icon-time')"></i>
+          汇总系统信息与路由状态
+        </div>
+        <div class="sync-progress"><div class="sync-progress-bar" :style="{ width: syncPercent + '%' }"></div></div>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -247,25 +266,29 @@ export default {
   name: 'BlockchainDashboard',
   data() {
     return {
-      chainData: {
-        private: null,
-        consortium: null
-      },
-      loadError: '',
+      loaded: false,
+      syncing: false,
+      syncData: {},
+      syncModal: false,
+      syncStep: 0,
+      syncPercent: 0,
       detailVisible: false,
       detailRow: null,
-      pollTimer: null
     }
   },
   computed: {
-    // 表格行：每条链的每个群组一行，数值全部来自 /api/chain/groups
+    sys() {
+      return this.syncData.systemInfo || {};
+    },
+    router() {
+      return this.syncData.routerInfo || {};
+    },
     chainRows() {
       const rows = [];
+      const chains = this.syncData.chains || {};
       ['private', 'consortium'].forEach(key => {
-        const chain = this.chainData[key];
-        if (!chain) {
-          return;
-        }
+        const chain = chains[key];
+        if (!chain) return;
         (chain.groups || []).forEach(group => {
           rows.push({
             chainKey: key,
@@ -283,49 +306,79 @@ export default {
       return rows;
     }
   },
-  mounted() {
-    this.loadChains();
-    this.pollTimer = setInterval(() => {
-      this.loadChains();
-    }, 5000);
-  },
-  beforeDestroy() {
-    if (this.pollTimer) {
-      clearInterval(this.pollTimer);
-    }
-  },
   methods: {
-    loadChains() {
-      axios.get('/api/chain/groups')
-        .then(response => {
-          if (response.data && response.data.code === 200) {
-            const data = response.data.data || {};
-            this.chainData = {
-              private: data.private || null,
-              consortium: data.consortium || null
-            };
-            this.loadError = '';
-          } else {
-            this.loadError = (response.data && response.data.message) || '读取链信息失败';
-          }
+    handleSync() {
+      if (this.syncing) return;
+      this.syncing = true;
+      this.syncModal = true;
+      this.syncStep = 0;
+      this.syncPercent = 8;
+
+      // 步骤动画：每 ~600ms 推进一步，进度条平滑增长
+      this._stepTimer = setInterval(() => {
+        if (this.syncStep < 2) this.syncStep++;
+      }, 600);
+      this._pctTimer = setInterval(() => {
+        if (this.syncPercent < 92) this.syncPercent += 4;
+      }, 80);
+
+      // 后端同步（保证至少 2 秒展示）
+      const start = Date.now();
+      axios.post('/api/wecross/sync')
+        .then(res => {
+          const ok = res.data && res.data.code === 200;
+          const finish = () => {
+            if (ok) {
+              this.syncData = res.data.data || {};
+              this.loaded = true;
+              this.syncStep = 3;
+              this.syncPercent = 100;
+            }
+            clearInterval(this._stepTimer);
+            clearInterval(this._pctTimer);
+            setTimeout(() => {
+              this.syncModal = false;
+              this.syncing = false;
+              if (ok) {
+                this.$message.success('跨链同步完成');
+              } else {
+                this.$message.error((res.data && res.data.message) || '同步失败');
+              }
+            }, 350);
+          };
+          const remain = 2000 - (Date.now() - start);
+          remain > 0 ? setTimeout(finish, remain) : finish();
         })
         .catch(() => {
-          this.loadError = '读取链信息失败：后端接口不可达';
+          const finish = () => {
+            clearInterval(this._stepTimer);
+            clearInterval(this._pctTimer);
+            this.syncModal = false;
+            this.syncing = false;
+            this.$message.error('同步请求失败：后端接口不可达');
+          };
+          const remain = 2000 - (Date.now() - start);
+          remain > 0 ? setTimeout(finish, remain) : finish();
         });
     },
-    // 顶部卡片：真实群组数与节点数
+    chainAvailable(key) {
+      const chain = (this.syncData.chains || {})[key];
+      return chain && chain.available;
+    },
     chainSummary(key) {
-      const chain = this.chainData[key];
-      if (!chain || !chain.available) {
-        return '节点不可达';
-      }
+      const chain = (this.syncData.chains || {})[key];
+      if (!chain || !chain.available) return '节点不可达';
       const groupCount = (chain.groups || []).length;
-      return groupCount + ' 个群组 · ' + chain.nodeCount + ' 个节点';
+      return groupCount + ' 个群组 · ' + (chain.nodeCount || 0) + ' 个节点';
     },
     viewDetails(row) {
       this.detailRow = row;
       this.detailVisible = true;
     }
+  },
+  beforeDestroy() {
+    if (this._stepTimer) clearInterval(this._stepTimer);
+    if (this._pctTimer) clearInterval(this._pctTimer);
   }
 }
 </script>
@@ -336,6 +389,159 @@ export default {
   background-color: #f5f7fa;
   min-height: 100vh;
   font-family: 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* 同步按钮 */
+.sync-btn {
+  flex-shrink: 0;
+  margin-left: 14px;
+  align-self: center;
+  min-width: 118px;
+  height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(64, 158, 255, 0.35);
+}
+
+/* 跨链同步弹窗 */
+.sync-modal {
+  text-align: center;
+  padding: 10px 16px 6px;
+}
+
+.sync-anim {
+  position: relative;
+  height: 150px;
+  margin: 0 auto 14px;
+  width: 400px;
+  max-width: 100%;
+}
+
+.sync-anim .chain-node {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 30px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+
+.sync-anim .chain-node.src {
+  left: 0;
+  background: linear-gradient(135deg, #409eff, #2d8cf0);
+}
+
+.sync-anim .chain-node.dst {
+  right: 0;
+  background: linear-gradient(135deg, #67c23a, #5daf34);
+}
+
+.sync-anim .orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 190px;
+  height: 190px;
+}
+
+.sync-anim .orbit i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 165px;
+  height: 165px;
+  margin: -82px 0 0 -82px;
+  border: 2px dashed rgba(64, 158, 255, 0.35);
+  border-radius: 50%;
+  animation: sync-spin 3s linear infinite;
+}
+
+.sync-anim .orbit::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  width: 15px;
+  height: 15px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: #409eff;
+  box-shadow: 0 0 12px rgba(64, 158, 255, 0.8);
+  animation: sync-dash 1.4s ease-in-out infinite;
+}
+
+@keyframes sync-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes sync-dash {
+  0% { left: 12px; opacity: 0.3; }
+  50% { opacity: 1; }
+  100% { left: 168px; opacity: 0.3; }
+}
+
+.sync-title {
+  font-size: 23px;
+  font-weight: 600;
+  color: #303133;
+  margin-bottom: 22px;
+}
+
+.sync-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 17px;
+  color: #c0c4cc;
+  text-align: left;
+  padding: 12px 22px;
+  margin: 0 auto 8px;
+  max-width: 480px;
+  border-radius: 10px;
+  transition: all 0.3s;
+}
+
+.sync-step i {
+  font-size: 20px;
+}
+
+.sync-step.active {
+  color: #409eff;
+  background: #ecf5ff;
+}
+
+.sync-step.done {
+  color: #67c23a;
+  background: transparent;
+}
+
+.sync-step.done i {
+  color: #67c23a;
+}
+
+.sync-progress {
+  margin: 22px auto 0;
+  max-width: 480px;
+  height: 10px;
+  background: #ebeef5;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.sync-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #409eff, #67c23a);
+  border-radius: 5px;
+  transition: width 0.2s ease;
 }
 
 /* 卡片样式 */
@@ -426,7 +632,7 @@ export default {
   margin-bottom: 6px;
 }
 
-/* 区块链容器样式 - 蓝色线条效果 */
+/* 区块链容器样式 */
 .chain-container {
   display: flex;
   flex-direction: column;
@@ -464,6 +670,11 @@ export default {
   box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.3);
 }
 
+.red-dot {
+  background-color: #f56c6c;
+  box-shadow: 0 0 0 2px rgba(245, 108, 108, 0.3);
+}
+
 .line-bar {
   width: 2px;
   position: absolute;
@@ -496,7 +707,7 @@ export default {
   line-height: 1.4;
 }
 
-/* 事务支持项 - 保持原有样式 */
+/* 事务支持项 */
 .transaction-list {
   margin-top: 10px;
   padding-top: 10px;
@@ -553,19 +764,6 @@ export default {
   color: #303133;
 }
 
-.section-badge {
-  background: linear-gradient(135deg, #409eff, #66b1ff);
-  color: white;
-  font-size: 14px;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: bold;
-}
-
 .info-content {
   padding: 0;
 }
@@ -614,56 +812,13 @@ export default {
   margin: 4px 0;
 }
 
-/* 区块链表格样式 */
-.blockchain-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-
-.blockchain-table thead {
-  background-color: #fafafa;
-}
-
-.blockchain-table th {
-  padding: 14px 20px;
-  text-align: left;
-  font-weight: 600;
-  color: #303133;
-  border-bottom: 1px solid #e8e8e8;
-}
-
-.blockchain-table td {
-  padding: 14px 20px;
-  border-bottom: 1px solid #f0f0f0;
-  color: #303133;
-}
-
-.blockchain-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.blockchain-table tbody tr:hover {
-  background-color: #f5f7fa;
-}
-
-.detail-link {
-  color: #409eff;
-  text-decoration: none;
-  font-size: 13px;
-  padding: 6px 12px;
-  border-radius: 4px;
-  transition: all 0.3s;
-}
-
-.detail-link:hover {
-  background-color: #ecf5ff;
-  text-decoration: none;
-}
-
-/* 路由信息样式调整 */
+/* 路由信息样式 */
 .routing-info .info-table td {
   padding: 12px 20px;
+}
+
+.chain-error {
+  color: #f56c6c;
 }
 
 /* 响应式设计 */
@@ -677,105 +832,59 @@ export default {
   .blockchain-panel {
     padding: 15px;
   }
-  
+
   .info-blocks {
     grid-template-columns: 1fr;
   }
-  
+
   .info-block {
     padding: 16px;
   }
-  
+
   .block-icon {
     width: 50px;
     height: 50px;
   }
-  
+
   .block-icon i {
     font-size: 24px;
   }
-  
+
   .block-title {
     font-size: 16px;
   }
-  
+
   .block-value {
     font-size: 22px;
   }
-  
-  /* 在移动端调整chain-name字体大小 */
+
   .chain-name {
     font-size: 15px;
   }
-  
+
   .chain-desc {
     font-size: 12px;
   }
-  
+
   .info-table .label {
     width: 150px;
   }
-  
+
   .section-header {
     padding: 14px 16px;
   }
-  
+
   .info-table td {
     padding: 12px 16px;
   }
 }
+</style>
 
-@media (max-width: 480px) {
-  .blockchain-panel {
-    padding: 10px;
-  }
-  
-  .info-table tr {
-    display: block;
-    padding: 10px 0;
-  }
-  
-  .info-table .label {
-    width: 100%;
-    display: block;
-    padding: 0 0 8px 16px;
-    border-right: none;
-    border-bottom: 1px solid #f0f0f0;
-  }
-  
-  .info-table .value {
-    display: block;
-    padding: 8px 16px 0 16px;
-  }
-  
-  .path-value, .hardware-value {
-    padding: 6px 10px;
-    font-size: 11px;
-  }
-  
-  .section-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-  
-  /* 在更小的屏幕上进一步调整chain-name字体大小 */
-  .chain-name {
-    font-size: 14px;
-  }
-  
-  .chain-desc {
-    font-size: 11px;
-  }
+<style>
+/* 跨链同步弹窗垂直居中（el-dialog 渲染在组件外，需非 scoped） */
+.sync-dialog {
+  margin: 0 auto !important;
+  top: 50% !important;
+  transform: translateY(-50%);
 }
-.chain-error {
-  color: #f56c6c;
-}
-
-.chain-load-error {
-  margin-top: 10px;
-  color: #f56c6c;
-  font-size: 13px;
-}
-
 </style>
