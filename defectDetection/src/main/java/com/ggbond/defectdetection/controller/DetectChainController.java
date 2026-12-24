@@ -2,6 +2,9 @@ package com.ggbond.defectdetection.controller;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.ggbond.defectdetection.mapper.DetectImageHashMapper;
+import com.ggbond.defectdetection.pojo.DetectImageHash;
 import com.ggbond.defectdetection.chain.common.PrivateChainClientProvider;
 import com.ggbond.defectdetection.chain.privatechain.model.bo.SimpleHashRegistryStoreHashInputBO;
 import com.ggbond.defectdetection.chain.consortiumchain.model.bo.HalfShaftQualityRecordQualifiedShaftInputBO;
@@ -18,7 +21,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.math.BigInteger;
@@ -34,7 +39,9 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 /**
  * 实时检测页「缺陷存证上链」接口（私有链）。
@@ -69,6 +76,11 @@ public class DetectChainController {
     @Autowired
     private HalfShaftQualityService consortiumQualityService;
 
+    @Autowired
+    private DetectImageHashMapper imageHashMapper;
+
+    private static final Pattern HASH_PATTERN = Pattern.compile("^[0-9a-fA-F]{64}$");
+
     /** 合格件的缺陷类别：只有这一类才同步到联盟链 */
     private static final String QUALIFIED_CATEGORY = "未检出缺陷";
     private static final String INSPECTOR = "AI 视觉检测";
@@ -102,6 +114,7 @@ public class DetectChainController {
             if (normalized) {
                 persist();
             }
+            backfillHashes();
             log.info("[detectChain] 已加载 {} 条存证记录", records.size());
         } catch (Exception e) {
             log.warn("[detectChain] 读取存证记录失败: {}", e.getMessage());
@@ -162,6 +175,7 @@ public class DetectChainController {
                 record.put("defectCategory", category);
             }
         }
+        bindImageHash(key, record, imageName);
         persist();
         return Result.success("登记成功", record);
     }
@@ -213,7 +227,29 @@ public class DetectChainController {
         }
 
         try {
-            String imageSha = hex(sha256(Files.readAllBytes(image)));
+            String imageSha = hex(sha256(Files.readAllBytes(image))).toLowerCase();
+            record.put("imageSha256", imageSha);
+            DetectImageHash hashRow = findImageHash(imageSha);
+            if (hashRow != null) {
+                if (Integer.valueOf(1).equals(hashRow.getOnChain())) {
+                    return Result.fail("该图片哈希已上链，禁止重复上链（半轴编号: " + hashRow.getWorkpieceNo() + "）");
+                }
+                if (hashRow.getRecordKey() != null && !key.equals(hashRow.getRecordKey())) {
+                    return Result.fail("重复图片：该图片哈希已存在（半轴编号: " + hashRow.getWorkpieceNo() + "），禁止重复上链");
+                }
+            } else {
+                hashRow = new DetectImageHash();
+                hashRow.setImageHash(imageSha);
+                hashRow.setImageName(imageName);
+                hashRow.setRecordKey(key);
+                hashRow.setWorkpieceNo(String.valueOf(record.get("workpieceNo")));
+                hashRow.setDefectCategory(record.get("defectCategory") == null ? null : String.valueOf(record.get("defectCategory")));
+                hashRow.setSource(source);
+                hashRow.setOnChain(0);
+                hashRow.setCreatedAt(LocalDateTime.now());
+                imageHashMapper.insert(hashRow);
+            }
+            record.put("hashDuplicate", false);
             String packTime = LocalDateTime.now().format(TIME_FMT);
             String payload = "{"
                     + "\"workpieceNo\":\"" + esc(String.valueOf(record.get("workpieceNo"))) + "\","
@@ -235,11 +271,22 @@ public class DetectChainController {
             TransactionReceipt receipt = response.getTransactionReceipt();
 
             record.put("onChain", true);
+            record.put("imageSha256", imageSha);
             record.put("fileHash", "0x" + hex(packHash));
             record.put("packPayload", payload);
             record.put("txHash", receipt.getTransactionHash());
             record.put("blockNumber", parseBlockNumber(receipt.getBlockNumber()));
             record.put("storeTime", packTime);
+            try {
+                hashRow.setOnChain(1);
+                hashRow.setTxHash(receipt.getTransactionHash());
+                hashRow.setBlockNumber(parseBlockNumber(receipt.getBlockNumber()));
+                hashRow.setChainFileHash("0x" + hex(packHash));
+                hashRow.setStoreTime(packTime);
+                imageHashMapper.updateById(hashRow);
+            } catch (Exception hashEx) {
+                log.warn("[detectChain] 更新图片哈希记录失败: {}", hashEx.getMessage());
+            }
             syncToConsortium(record);
             persist();
 
@@ -348,6 +395,264 @@ public class DetectChainController {
             out[i] = (byte) Integer.parseInt(text.substring(i * 2, i * 2 + 2), 16);
         }
         return out;
+    }
+
+
+    /**
+     * 哈希计算工作台：上传图片计算 SHA-256，并与数据库已存哈希比对
+     */
+    @PostMapping("/uploadHash")
+    public Result uploadHash(@RequestParam("image") MultipartFile image) {
+        if (image == null || image.isEmpty()) {
+            return Result.fail("请选择图片");
+        }
+        if (image.getSize() > 10L * 1024 * 1024) {
+            return Result.fail("图片大小不能超过 10MB");
+        }
+        String fileName = cleanName(image.getOriginalFilename());
+        String lowerName = fileName == null ? "" : fileName.toLowerCase();
+        if (!(lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg") || lowerName.endsWith(".png"))) {
+            return Result.fail("仅支持 JPG、PNG、JPEG 格式图片");
+        }
+        try {
+            byte[] bytes = image.getBytes();
+            String sha = hex(sha256(bytes)).toLowerCase();
+            DetectImageHash existing = findImageHash(sha);
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("fileName", fileName);
+            data.put("fileSize", bytes.length);
+            data.put("sha256", sha);
+            data.put("uploadTime", LocalDateTime.now().format(TIME_FMT));
+            data.put("exists", existing != null);
+            data.put("onChain", existing != null && Integer.valueOf(1).equals(existing.getOnChain()));
+            if (existing != null) {
+                data.put("existingWorkpieceNo", existing.getWorkpieceNo());
+                data.put("existingImageName", existing.getImageName());
+                data.put("existingSource", existing.getSource());
+                data.put("existingTxHash", existing.getTxHash());
+            }
+            String message = existing == null ? "哈希计算完成，可上链" : "该图片哈希已存在，禁止重复上链";
+            return Result.success(message, data);
+        } catch (Exception e) {
+            log.error("[detectChain] 计算图片哈希异常: {}", e.getMessage(), e);
+            return Result.fail("计算哈希失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 哈希工作台一键上链：上链前再次比对数据库哈希，成功后写入哈希存证记录
+     */
+    @PostMapping("/storeHash")
+    public synchronized Result storeHash(@RequestBody Map<String, String> body) {
+        String sha = normalizeHash(body == null ? null : body.get("sha256"));
+        if (sha == null) {
+            return Result.fail("哈希值格式不正确，需要 64 位 SHA-256 十六进制字符串");
+        }
+        DetectImageHash existing = findImageHash(sha);
+        if (existing != null) {
+            String owner = existing.getWorkpieceNo() != null ? existing.getWorkpieceNo() : existing.getImageName();
+            return Result.fail("该图片哈希已存在" + (owner == null ? "" : "（" + owner + "）") + "，禁止重复上链");
+        }
+
+        String fileName = cleanName(body.get("fileName"));
+        DetectImageHash row = new DetectImageHash();
+        row.setImageHash(sha);
+        row.setImageName(fileName);
+        row.setRecordKey("hash:" + sha);
+        row.setSource("hashWorkbench");
+        row.setOnChain(0);
+        row.setCreatedAt(LocalDateTime.now());
+        try {
+            imageHashMapper.insert(row);
+        } catch (Exception insertEx) {
+            DetectImageHash again = findImageHash(sha);
+            if (again != null) {
+                return Result.fail("该图片哈希已存在，禁止重复上链");
+            }
+            log.error("[detectChain] 保存图片哈希失败: {}", insertEx.getMessage(), insertEx);
+            return Result.fail("保存图片哈希失败: " + insertEx.getMessage());
+        }
+
+        boolean chainOk = false;
+        try {
+            SimpleHashRegistryStoreHashInputBO input = new SimpleHashRegistryStoreHashInputBO();
+            input.setFileHash(hexToBytes(sha));
+            TransactionResponse response = hashRegistryService.storeHash(input);
+            if (response.getReturnCode() != 0) {
+                return Result.fail("上链失败: " + response.getReturnMessage());
+            }
+            TransactionReceipt receipt = response.getTransactionReceipt();
+            long blockNumber = parseBlockNumber(receipt.getBlockNumber());
+            String storeTime = LocalDateTime.now().format(TIME_FMT);
+            row.setOnChain(1);
+            row.setTxHash(receipt.getTransactionHash());
+            row.setBlockNumber(blockNumber);
+            row.setChainFileHash("0x" + sha);
+            row.setStoreTime(storeTime);
+            imageHashMapper.updateById(row);
+            chainOk = true;
+
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("sha256", sha);
+            data.put("fileName", fileName);
+            data.put("transactionHash", receipt.getTransactionHash());
+            data.put("blockNumber", blockNumber);
+            data.put("contractAddress", contractAddress);
+            data.put("storeTime", storeTime);
+            log.info("[detectChain] 图片哈希上链成功 {} 区块 {}", sha, blockNumber);
+            return Result.success("图片哈希上链成功", data);
+        } catch (Exception e) {
+            log.error("[detectChain] 图片哈希上链异常: {}", e.getMessage(), e);
+            return Result.fail("上链异常: " + e.getMessage());
+        } finally {
+            if (!chainOk) {
+                try {
+                    imageHashMapper.deleteById(row.getId());
+                } catch (Exception ignored) {
+                    // 清理失败不覆盖原始错误
+                }
+            }
+        }
+    }
+
+    /**
+     * 登记时计算图片哈希并写入数据库；若该哈希已被其他记录占用则标记重复，禁止后续上链
+     */
+    private void bindImageHash(String key, Map<String, Object> record, String imageName) {
+        try {
+            String sha = computeImageSha(imageName);
+            if (sha == null) {
+                return;
+            }
+            record.put("imageSha256", sha);
+            DetectImageHash existing = findImageHash(sha);
+            if (existing == null) {
+                DetectImageHash row = new DetectImageHash();
+                row.setImageHash(sha);
+                row.setImageName(imageName);
+                row.setRecordKey(key);
+                row.setWorkpieceNo(record.get("workpieceNo") == null ? null : String.valueOf(record.get("workpieceNo")));
+                row.setDefectCategory(record.get("defectCategory") == null ? null : String.valueOf(record.get("defectCategory")));
+                row.setSource(record.get("source") == null ? null : String.valueOf(record.get("source")));
+                row.setOnChain(Boolean.TRUE.equals(record.get("onChain")) ? 1 : 0);
+                row.setCreatedAt(LocalDateTime.now());
+                try {
+                    imageHashMapper.insert(row);
+                } catch (Exception insertEx) {
+                    existing = findImageHash(sha);
+                }
+            }
+            if (existing != null && existing.getRecordKey() != null && !key.equals(existing.getRecordKey())) {
+                record.put("hashDuplicate", true);
+                record.put("hashOwnerWorkpieceNo", existing.getWorkpieceNo());
+            } else if (existing == null || key.equals(existing.getRecordKey())) {
+                record.put("hashDuplicate", false);
+                record.remove("hashOwnerWorkpieceNo");
+            }
+        } catch (Exception e) {
+            log.warn("[detectChain] 登记图片哈希失败 {}: {}", imageName, e.getMessage());
+        }
+    }
+
+    private DetectImageHash findImageHash(String sha) {
+        if (sha == null) {
+            return null;
+        }
+        try {
+            return imageHashMapper.selectOne(new LambdaQueryWrapper<DetectImageHash>()
+                    .eq(DetectImageHash::getImageHash, sha)
+                    .last("limit 1"));
+        } catch (Exception e) {
+            log.warn("[detectChain] 查询图片哈希失败: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    private String computeImageSha(String imageName) {
+        try {
+            String clean = cleanName(imageName);
+            if (clean == null) {
+                return null;
+            }
+            Path dir = Paths.get(imageDir).toAbsolutePath().normalize();
+            Path image = dir.resolve(clean).normalize();
+            if (!image.startsWith(dir) || !Files.exists(image)) {
+                return null;
+            }
+            return hex(sha256(Files.readAllBytes(image))).toLowerCase();
+        } catch (Exception e) {
+            log.warn("[detectChain] 计算图片哈希失败 {}: {}", imageName, e.getMessage());
+            return null;
+        }
+    }
+
+    private static String normalizeHash(String value) {
+        if (value == null) {
+            return null;
+        }
+        String text = value.trim();
+        if (text.startsWith("0x") || text.startsWith("0X")) {
+            text = text.substring(2);
+        }
+        text = text.toLowerCase();
+        return HASH_PATTERN.matcher(text).matches() ? text : null;
+    }
+
+    /**
+     * 启动时把历史存证记录中的图片哈希回填到数据库，避免历史图片可被再次上链
+     */
+    private void backfillHashes() {
+        for (Map.Entry<String, Map<String, Object>> entry : records.entrySet()) {
+            Map<String, Object> record = entry.getValue();
+            String key = entry.getKey();
+            try {
+                String sha = normalizeHash(record.get("imageSha256") == null ? null : String.valueOf(record.get("imageSha256")));
+                if (sha == null && record.get("packPayload") != null) {
+                    Map<String, Object> payload = mapper.readValue(String.valueOf(record.get("packPayload")),
+                            new TypeReference<Map<String, Object>>() {});
+                    sha = normalizeHash(payload.get("imageSha256") == null ? null : String.valueOf(payload.get("imageSha256")));
+                }
+                if (sha == null) {
+                    sha = computeImageSha(record.get("imageName") == null ? null : String.valueOf(record.get("imageName")));
+                }
+                if (sha == null) {
+                    continue;
+                }
+                record.put("imageSha256", sha);
+                DetectImageHash existing = findImageHash(sha);
+                if (existing == null) {
+                    DetectImageHash row = new DetectImageHash();
+                    row.setImageHash(sha);
+                    row.setImageName(record.get("imageName") == null ? null : String.valueOf(record.get("imageName")));
+                    row.setRecordKey(key);
+                    row.setWorkpieceNo(record.get("workpieceNo") == null ? null : String.valueOf(record.get("workpieceNo")));
+                    row.setDefectCategory(record.get("defectCategory") == null ? null : String.valueOf(record.get("defectCategory")));
+                    row.setSource(record.get("source") == null ? null : String.valueOf(record.get("source")));
+                    row.setOnChain(Boolean.TRUE.equals(record.get("onChain")) ? 1 : 0);
+                    row.setTxHash(record.get("txHash") == null ? null : String.valueOf(record.get("txHash")));
+                    if (record.get("blockNumber") != null) {
+                        row.setBlockNumber(parseBlockNumber(record.get("blockNumber")));
+                    }
+                    row.setChainFileHash(record.get("fileHash") == null ? null : String.valueOf(record.get("fileHash")));
+                    row.setStoreTime(record.get("storeTime") == null ? null : String.valueOf(record.get("storeTime")));
+                    row.setCreatedAt(parseDateTime(record.get("createdAt")));
+                    imageHashMapper.insert(row);
+                }
+            } catch (Exception e) {
+                log.warn("[detectChain] 回填历史图片哈希失败 {}: {}", key, e.getMessage());
+            }
+        }
+    }
+
+    private static LocalDateTime parseDateTime(Object value) {
+        if (value != null) {
+            try {
+                return LocalDateTime.parse(String.valueOf(value), TIME_FMT);
+            } catch (Exception ignored) {
+                // 使用当前时间兜底
+            }
+        }
+        return LocalDateTime.now();
     }
 
     private String nextWorkpieceNo() {

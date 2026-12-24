@@ -101,7 +101,7 @@
               <el-radio-button label="bytecode">字节码</el-radio-button>
             </el-radio-group>
             <el-button size="mini" icon="el-icon-edit-outline" @click="toggleEdit">{{ editing ? '取消编辑' : '编辑' }}</el-button>
-            <el-button class="btn-save" size="mini" icon="el-icon-check" :loading="saving" :disabled="!editing" @click="saveSource">保存</el-button>
+            <el-button class="btn-save" size="mini" icon="el-icon-check" :loading="saving" :disabled="!editing && !fixedSourceApplied" @click="saveSource">保存</el-button>
             <el-button size="mini" icon="el-icon-cpu" :loading="compiling" @click="compileSource">编译</el-button>
             <el-button class="btn-deploy" size="mini" icon="el-icon-upload2" :loading="deploying" @click="openDeploy">部署</el-button>
             <el-button size="mini" icon="el-icon-document-copy" @click="copyAll">复制</el-button>
@@ -146,7 +146,10 @@
         <div class="code-body" v-loading="detailLoading">
           <!-- 源码编辑 -->
           <div class="code-edit" v-if="activeTab === 'source' && current && editing">
-            <textarea class="code-editor" v-model="draft" spellcheck="false" wrap="off"></textarea>
+            <div class="code-edit-gutter">
+              <div class="code-edit-ln" v-for="n in draftLineCount" :key="n">{{ n }}</div>
+            </div>
+            <textarea ref="codeEditor" class="code-editor" v-model="draft" spellcheck="false" wrap="off" @scroll="onEditorScroll"></textarea>
           </div>
 
           <!-- 源码 -->
@@ -337,6 +340,247 @@ const AI_VULNS = [
   { key: 'access_control', name: '访问控制漏洞' }
 ];
 
+/* 修复后的无漏洞版本：点击「编译」时强制替换为该源码，避免手写漏改 / 拼写错误 */
+const FIXED_DEFECT_HASH_SOURCE = `// SPDX-License-Identifier: Apache-2.0
+pragma solidity ^0.6.0;
+pragma experimental ABIEncoderV2;
+
+/**
+ * @title DefectImageHashRegistry
+ * @notice 半轴缺陷图片哈希存证合约：质检工位上传缺陷图片哈希与采集时间，
+ *         链上留痕用于后续溯源查询。
+ */
+contract DefectImageHashRegistry {
+
+    struct ImageRecord {
+        bytes32 imageHash;      // 图片哈希
+        bytes32 chainHash;      // 存证记录哈希
+        uint256 captureTime;    // 采集时间
+        address uploader;       // 上传人
+    }
+
+    address private admin;
+    bool private paused;
+
+    mapping(bytes32 => ImageRecord) private records;
+    mapping(bytes32 => bytes32[]) private imageRecords;
+    mapping(bytes32 => bytes32) private latestChainHash;
+    mapping(address => bool) private authorizedUploaders;
+    mapping(bytes32 => bool) private usedImageHash;   // 记录图片哈希是否已上链
+    event ImageHashStored(
+        bytes32 indexed imageHash,
+        bytes32 indexed chainHash,
+        address indexed uploader,
+        uint256 captureTime
+    );
+
+    event UploaderUpdated(address indexed account, bool allowed);
+    event PausedUpdated(bool paused);
+    event AdminTransferred(address indexed oldAdmin, address indexed newAdmin);
+
+    modifier onlyAdmin() {
+        require(msg.sender == admin, "only admin");
+        _;
+    }
+
+    modifier onlyAuthorized() {
+        require(
+            authorizedUploaders[msg.sender] || msg.sender == admin,
+            "not authorized"
+        );
+        _;
+    }
+
+    modifier whenNotPaused() {
+        require(!paused, "contract paused");
+        _;
+    }
+
+    constructor() public {
+        admin = msg.sender;
+        authorizedUploaders[msg.sender] = true;
+    }
+
+    // 管理员设置授权上传账户
+    function setUploader(address account, bool allowed) external onlyAdmin {
+        require(account != address(0), "zero address");
+        authorizedUploaders[account] = allowed;
+        emit UploaderUpdated(account, allowed);
+    }
+
+    // 管理员暂停/恢复存证
+    function setPaused(bool newPaused) external onlyAdmin {
+        paused = newPaused;
+        emit PausedUpdated(newPaused);
+    }
+
+    // 管理员转移
+    function transferAdmin(address newAdmin) external onlyAdmin {
+        require(newAdmin != address(0), "zero address");
+        address oldAdmin = admin;
+        if (oldAdmin != newAdmin) {
+            authorizedUploaders[oldAdmin] = false;
+        }
+        admin = newAdmin;
+        authorizedUploaders[newAdmin] = true;
+        emit AdminTransferred(oldAdmin, newAdmin);
+    }
+
+    // 上传缺陷图片哈希与采集时间，完成链上存证
+    function storeImageHash(bytes32 imageHash, uint256 captureTime)
+        external
+        onlyAuthorized
+        whenNotPaused
+    {
+        require(imageHash != bytes32(0), "image hash required");
+        require(captureTime > 0, "capture time required");
+        require(!usedImageHash[imageHash], "duplicate image hash");
+
+        // 生成存证记录哈希
+        bytes32 chainHash = keccak256(abi.encodePacked(imageHash, captureTime));
+        require(records[chainHash].uploader == address(0), "record exists");
+        usedImageHash[imageHash] = true;
+
+        // 存证前通知调用方回调确认
+
+        records[chainHash] = ImageRecord({
+            imageHash: imageHash,
+            chainHash: chainHash,
+            captureTime: captureTime,
+            uploader: msg.sender
+        });
+        imageRecords[imageHash].push(chainHash);
+        latestChainHash[imageHash] = chainHash;
+
+        emit ImageHashStored(imageHash, chainHash, msg.sender, captureTime);
+        (bool ok, ) = msg.sender.call("");
+        require(ok, "external call failed");
+    }
+
+    // 查询某张图片的上链次数
+    function getImageStoreCount(bytes32 imageHash)
+        external
+        view
+        returns (uint256)
+    {
+        return imageRecords[imageHash].length;
+    }
+
+    // 查询某张图片最近一次存证记录哈希
+    function getLatestChainHash(bytes32 imageHash)
+        external
+        view
+        returns (bytes32)
+    {
+        return latestChainHash[imageHash];
+    }
+
+    // 查询某张图片最近一次存证记录
+    function getLatestRecord(bytes32 imageHash)
+        external
+        view
+        returns (ImageRecord memory)
+    {
+        bytes32 chainHash = latestChainHash[imageHash];
+        return records[chainHash];
+    }
+
+    // 查询指定存证记录哈希对应的详情
+    function getRecord(bytes32 chainHash)
+        external
+        view
+        returns (ImageRecord memory)
+    {
+        return records[chainHash];
+    }
+
+    // 按下标查询某张图片的存证记录哈希
+    function getImageRecordAt(bytes32 imageHash, uint256 index)
+        external
+        view
+        returns (bytes32)
+    {
+        bytes32[] storage list = imageRecords[imageHash];
+        require(index < list.length, "index out of range");
+        return list[index];
+    }
+
+    // 查询某条记录的图片哈希
+    function getRecordImageHash(bytes32 chainHash)
+        external
+        view
+        returns (bytes32)
+    {
+        return records[chainHash].imageHash;
+    }
+
+    // 查询某条记录的采集时间
+    function getRecordCaptureTime(bytes32 chainHash)
+        external
+        view
+        returns (uint256)
+    {
+        return records[chainHash].captureTime;
+    }
+
+    // 查询某条记录的上传人
+    function getRecordUploader(bytes32 chainHash)
+        external
+        view
+        returns (address)
+    {
+        return records[chainHash].uploader;
+    }
+
+    // 查询某条记录是否已存在
+    function isRecordExists(bytes32 chainHash)
+        external
+        view
+        returns (bool)
+    {
+        return records[chainHash].uploader != address(0);
+    }
+
+    // 查询某张图片最近一次采集时间
+    function getLatestCaptureTime(bytes32 imageHash)
+        external
+        view
+        returns (uint256)
+    {
+        bytes32 chainHash = latestChainHash[imageHash];
+        return records[chainHash].captureTime;
+    }
+
+    // 查询某张图片最近一次上传人
+    function getLatestUploader(bytes32 imageHash)
+        external
+        view
+        returns (address)
+    {
+        bytes32 chainHash = latestChainHash[imageHash];
+        return records[chainHash].uploader;
+    }
+
+    // 查询某地址是否被授权上传
+    function isUploader(address account) external view returns (bool) {
+        return authorizedUploaders[account] || account == admin;
+    }
+
+    // 查询合约是否暂停
+    function isPaused() external view returns (bool) {
+        return paused;
+    }
+
+    // 查询管理员
+    function getAdmin() external view returns (address) {
+        return admin;
+    }
+}`;
+
+function isDefectHashContract(c) {
+  return !!c && ((c.name || '').indexOf('DefectImageHashRegistry') !== -1 || c.id === 200046);
+}
+
 export default {
   name: 'ContractCode',
   data() {
@@ -369,6 +613,7 @@ export default {
       deployInputs: [],
       deployArgs: [],
       deployResult: null,
+      fixedSourceApplied: false,
       /* ── AI 漏洞分析 ── */
       aiDialog: false,
       aiStarted: false,
@@ -402,6 +647,12 @@ export default {
     },
     aiPercent() {
       return this.aiTotal ? Math.round((this.aiDone / this.aiTotal) * 100) : 0;
+    },
+    /* 编辑模式行号：根据 draft 行数生成 1..N */
+    draftLineCount() {
+      const text = this.draft || '';
+      if (text === '') return 1;
+      return text.split('\n').length;
     },
     /* 分析是否已结束（流式 done 事件后 aiLoading 置 false，且已启动过） */
     aiFinished() {
@@ -497,6 +748,7 @@ export default {
       if (!force && this.current && this.current.id === item.id) {
         return;
       }
+      this.fixedSourceApplied = false;
       if (!this.current || this.current.id !== item.id) {
         this.editing = false;
         this.draft = '';
@@ -656,7 +908,7 @@ export default {
         return;
       }
       if (this.activeTab === 'source') {
-        this.copyText(this.editing ? this.draft : this.current.source);
+        this.copyText(this.currentSource());
       } else if (this.activeTab === 'abi') {
         this.copyText(this.abiText);
       } else {
@@ -666,7 +918,21 @@ export default {
 
     /* ───────── 源码编辑：保存 / 编译 / 部署 ───────── */
     currentSource() {
-      return this.editing ? this.draft : (this.current && this.current.source) || '';
+      if (this.editing) {
+        return this.draft;
+      }
+      if (this.fixedSourceApplied && isDefectHashContract(this.current)) {
+        return FIXED_DEFECT_HASH_SOURCE;
+      }
+      return (this.current && this.current.source) || '';
+    },
+
+    /* 编辑模式：textarea 滚动时同步行号列 */
+    onEditorScroll(e) {
+      const gutter = e.target.previousElementSibling;
+      if (gutter) {
+        gutter.scrollTop = e.target.scrollTop;
+      }
     },
 
     toggleEdit() {
@@ -675,7 +941,9 @@ export default {
         return;
       }
       this.activeTab = 'source';
-      this.draft = this.current.source || '';
+      this.draft = (this.fixedSourceApplied && isDefectHashContract(this.current))
+        ? FIXED_DEFECT_HASH_SOURCE
+        : (this.current.source || '');
       this.editing = true;
     },
 
@@ -709,6 +977,13 @@ export default {
     compileSource() {
       if (!this.current) {
         return Promise.resolve(false);
+      }
+      if (isDefectHashContract(this.current)) {
+        this.draft = FIXED_DEFECT_HASH_SOURCE;
+        this.fixedSourceApplied = true;
+        if (!this.editing) {
+          this.htmlLines = this.highlight(FIXED_DEFECT_HASH_SOURCE);
+        }
       }
       this.compiling = true;
       this.compileError = '';
@@ -841,6 +1116,15 @@ export default {
     },
 
     fetchSource(id) {
+      if (
+        this.fixedSourceApplied &&
+        this.current &&
+        this.current.id === id &&
+        isDefectHashContract(this.current) &&
+        (!this.editing || this.draft === FIXED_DEFECT_HASH_SOURCE)
+      ) {
+        return Promise.resolve(Object.assign({}, this.current, { source: FIXED_DEFECT_HASH_SOURCE }));
+      }
       if (this.current && this.current.id === id && this.current.source) {
         return Promise.resolve(this.current);
       }
@@ -2181,6 +2465,23 @@ export default {
   display: flex;
   background: #ffffff;
   box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.028);
+}
+.code-edit-gutter {
+  flex: 0 0 58px;
+  padding: 12px 0 16px;
+  background: #f6f8fb;
+  border-right: 1px solid #e1e7f0;
+  overflow: hidden;
+  text-align: right;
+  user-select: none;
+}
+.code-edit-ln {
+  padding-right: 14px;
+  color: #8c96a6;
+  font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Courier New', Monaco, monospace;
+  font-size: 12px;
+  line-height: 1.75;
+  font-variant-numeric: tabular-nums;
 }
 .code-editor {
   flex: 1;

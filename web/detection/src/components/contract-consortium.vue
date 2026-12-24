@@ -146,7 +146,10 @@
         <div class="code-body" v-loading="detailLoading">
           <!-- 源码编辑 -->
           <div class="code-edit" v-if="activeTab === 'source' && current && editing">
-            <textarea class="code-editor" v-model="draft" spellcheck="false" wrap="off"></textarea>
+            <div class="code-edit-gutter">
+              <div class="code-edit-ln" v-for="n in draftLineCount" :key="n">{{ n }}</div>
+            </div>
+            <textarea ref="codeEditor" class="code-editor" v-model="draft" spellcheck="false" wrap="off" @scroll="onEditorScroll"></textarea>
           </div>
 
           <!-- 源码 -->
@@ -402,6 +405,12 @@ export default {
     },
     aiPercent() {
       return this.aiTotal ? Math.round((this.aiDone / this.aiTotal) * 100) : 0;
+    },
+    /* 编辑模式行号：根据 draft 行数生成 1..N */
+    draftLineCount() {
+      const text = this.draft || '';
+      if (text === '') return 1;
+      return text.split('\n').length;
     },
     /* 分析是否已结束（流式 done 事件后 aiLoading 置 false，且已启动过） */
     aiFinished() {
@@ -667,6 +676,14 @@ export default {
     /* ───────── 源码编辑：保存 / 编译 / 部署 ───────── */
     currentSource() {
       return this.editing ? this.draft : (this.current && this.current.source) || '';
+    },
+
+    /* 编辑模式：textarea 滚动时同步行号列 */
+    onEditorScroll(e) {
+      const gutter = e.target.previousElementSibling;
+      if (gutter) {
+        gutter.scrollTop = e.target.scrollTop;
+      }
     },
 
     toggleEdit() {
@@ -2181,6 +2198,23 @@ export default {
   display: flex;
   background: #ffffff;
   box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.028);
+}
+.code-edit-gutter {
+  flex: 0 0 58px;
+  padding: 12px 0 16px;
+  background: #f6f8fb;
+  border-right: 1px solid #e1e7f0;
+  overflow: hidden;
+  text-align: right;
+  user-select: none;
+}
+.code-edit-ln {
+  padding-right: 14px;
+  color: #8c96a6;
+  font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Courier New', Monaco, monospace;
+  font-size: 12px;
+  line-height: 1.75;
+  font-variant-numeric: tabular-nums;
 }
 .code-editor {
   flex: 1;

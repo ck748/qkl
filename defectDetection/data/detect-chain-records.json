@@ -15,7 +15,8 @@
   "blockNumber" : 284,
   "storeTime" : "2026-12-19 20:04:15",
   "consortiumSynced" : false,
-  "consortiumError" : null
+  "consortiumError" : null,
+  "imageSha256" : "2a873332c19a02bea82fcf77f537d8658351631317c9b0193a3ee24389c93e68"
 }, {
   "key" : "pending:camera_20261219_194945_622_5fedb073.png",
   "workpieceNo" : "SN-20261219-010",
@@ -36,7 +37,8 @@
   "consortiumError" : null,
   "consortiumTxHash" : "0x6da5d179626b235507d8d99520905a63bdfee39ae03c70a189eabc3c46f65cbc",
   "consortiumBlockNumber" : 116,
-  "consortiumSyncTime" : "2026-12-19 19:49:49"
+  "consortiumSyncTime" : "2026-12-19 19:49:49",
+  "imageSha256" : "7d99fac380dc2a2838a7f8908128964464de4dd212e12ace962c6866a5324643"
 }, {
   "key" : "pending:camera_20261217_193015_814_2c8c2340.jpg",
   "workpieceNo" : "SN-20261217-003",
@@ -54,6 +56,27 @@
   "blockNumber" : 272,
   "storeTime" : "2026-12-17 19:31:05",
   "consortiumSynced" : false,
+  "consortiumError" : null,
+  "imageSha256" : "e741626eb4750d162a040183755e1403e1ba9af7bc1e93a3f528ba4be929cd11"
+}, {
+  "key" : "detected:camera_20261223_134747_650_d96e3b0b.jpg",
+  "workpieceNo" : "SN-20261223-003",
+  "reviewed" : true,
+  "reviewedTime" : "2026-12-23 13:48:06",
+  "onChain" : true,
+  "createdAt" : "2026-12-23 13:47:49",
+  "source" : "detected",
+  "imageName" : "annotated_camera_20261223_134747_650_d96e3b0b.jpg",
+  "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261223_134747_650_d96e3b0b.jpg",
+  "defectCategory" : "裂痕（1 处）",
+  "imageSha256" : "92208b3ce600b0b8657e69436e2136a3722380d86290bce0c83878ee7f7bb348",
+  "hashDuplicate" : false,
+  "fileHash" : "0x6f344007d7e2274531ad20c2af6febf1ec35a7febcb5b7d0973a9ebd82cdf1e3",
+  "packPayload" : "{\"workpieceNo\":\"SN-20261223-003\",\"defectCategory\":\"裂痕（1 处）\",\"imageName\":\"annotated_camera_20261223_134747_650_d96e3b0b.jpg\",\"imageSha256\":\"0x92208b3ce600b0b8657e69436e2136a3722380d86290bce0c83878ee7f7bb348\",\"source\":\"detected\",\"reviewed\":true,\"packTime\":\"2026-12-23 13:48:08\"}",
+  "txHash" : "0xe589109151b90d75896c5cf565160ee2c67f6ea519bc4006e87c061a6cafa3af",
+  "blockNumber" : 308,
+  "storeTime" : "2026-12-23 13:48:08",
+  "consortiumSynced" : false,
   "consortiumError" : null
 }, {
   "key" : "detected:camera_20261219_195531_199_f4c54937.jpg",
@@ -66,17 +89,6 @@
   "imageName" : "annotated_camera_20261219_195531_199_f4c54937.jpg",
   "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261219_195531_199_f4c54937.jpg",
   "defectCategory" : "裂痕、划痕（4 处）"
-}, {
-  "key" : "detected:camera_20261222_100052_241_de3dd42b.jpeg",
-  "workpieceNo" : "SN-20261222-001",
-  "reviewed" : false,
-  "reviewedTime" : null,
-  "onChain" : false,
-  "createdAt" : "2026-12-22 10:00:53",
-  "source" : "detected",
-  "imageName" : "annotated_camera_20261222_100052_241_de3dd42b.jpeg",
-  "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261222_100052_241_de3dd42b.jpeg",
-  "defectCategory" : "划痕（4 处）"
 }, {
   "key" : "detected:camera_20261219_182611_875_3c23cb48.jpg",
   "workpieceNo" : "SN-20261219-003",
@@ -94,7 +106,40 @@
   "blockNumber" : 280,
   "storeTime" : "2026-12-19 19:24:13",
   "consortiumSynced" : false,
-  "consortiumError" : null
+  "consortiumError" : null,
+  "imageSha256" : "1877c27ae81332a94a300286f77f87ae55148304066d18ad918a753ebc4ac67f"
+}, {
+  "key" : "detected:camera_20261222_100052_241_de3dd42b.jpeg",
+  "workpieceNo" : "SN-20261222-001",
+  "reviewed" : false,
+  "reviewedTime" : null,
+  "onChain" : false,
+  "createdAt" : "2026-12-22 10:00:53",
+  "source" : "detected",
+  "imageName" : "annotated_camera_20261222_100052_241_de3dd42b.jpeg",
+  "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261222_100052_241_de3dd42b.jpeg",
+  "defectCategory" : "划痕（4 处）"
+}, {
+  "key" : "detected:camera_20261222_152439_468_35b301bd.jpg",
+  "workpieceNo" : "SN-20261222-005",
+  "reviewed" : true,
+  "reviewedTime" : "2026-12-22 15:24:43",
+  "onChain" : true,
+  "createdAt" : "2026-12-22 15:24:40",
+  "source" : "detected",
+  "imageName" : "annotated_camera_20261222_152439_468_35b301bd.jpg",
+  "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261222_152439_468_35b301bd.jpg",
+  "defectCategory" : "裂痕、划痕（4 处）",
+  "fileHash" : "0x2383499e0525d14e8a461285bd998261399b33c9c6977c71b6db3502efd8ad47",
+  "packPayload" : "{\"workpieceNo\":\"SN-20261222-005\",\"defectCategory\":\"裂痕、划痕（4 处）\",\"imageName\":\"annotated_camera_20261222_152439_468_35b301bd.jpg\",\"imageSha256\":\"0x2a873332c19a02bea82fcf77f537d8658351631317c9b0193a3ee24389c93e68\",\"source\":\"detected\",\"reviewed\":true,\"packTime\":\"2026-12-22 15:24:44\"}",
+  "txHash" : "0xd8d4e4b2ce1aa325b93d7140ef01d816fad542c30639b4021b3857eb003ef598",
+  "blockNumber" : 302,
+  "storeTime" : "2026-12-22 15:24:44",
+  "consortiumSynced" : false,
+  "consortiumError" : null,
+  "imageSha256" : "2a873332c19a02bea82fcf77f537d8658351631317c9b0193a3ee24389c93e68",
+  "hashDuplicate" : true,
+  "hashOwnerWorkpieceNo" : "SN-20261219-015"
 }, {
   "key" : "detected:camera_20261219_194757_665_9f996c42.jpg",
   "workpieceNo" : "SN-20261219-007",
@@ -106,6 +151,27 @@
   "imageName" : "annotated_camera_20261219_194757_665_9f996c42.jpg",
   "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261219_194757_665_9f996c42.jpg",
   "defectCategory" : "裂痕、划痕（4 处）"
+}, {
+  "key" : "detected:camera_20261222_152418_489_68c5ca82.jpg",
+  "workpieceNo" : "SN-20261222-004",
+  "reviewed" : true,
+  "reviewedTime" : "2026-12-22 15:24:23",
+  "onChain" : true,
+  "createdAt" : "2026-12-22 15:24:19",
+  "source" : "detected",
+  "imageName" : "annotated_camera_20261222_152418_489_68c5ca82.jpg",
+  "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261222_152418_489_68c5ca82.jpg",
+  "defectCategory" : "裂痕、划痕（4 处）",
+  "fileHash" : "0xf881881f0d06733ac2a4d71fd82e8df8d87b1f85ee907914b8631108957997af",
+  "packPayload" : "{\"workpieceNo\":\"SN-20261222-004\",\"defectCategory\":\"裂痕、划痕（4 处）\",\"imageName\":\"annotated_camera_20261222_152418_489_68c5ca82.jpg\",\"imageSha256\":\"0x2a873332c19a02bea82fcf77f537d8658351631317c9b0193a3ee24389c93e68\",\"source\":\"detected\",\"reviewed\":true,\"packTime\":\"2026-12-22 15:24:24\"}",
+  "txHash" : "0x89270df233b18e3547be083aefd151b98b80199c072c96b5196f25cbfa731100",
+  "blockNumber" : 301,
+  "storeTime" : "2026-12-22 15:24:24",
+  "consortiumSynced" : false,
+  "consortiumError" : null,
+  "imageSha256" : "2a873332c19a02bea82fcf77f537d8658351631317c9b0193a3ee24389c93e68",
+  "hashDuplicate" : true,
+  "hashOwnerWorkpieceNo" : "SN-20261219-015"
 }, {
   "key" : "detected:camera_20261219_194759_837_8d32ad5f.jpg",
   "workpieceNo" : "SN-20261219-006",
@@ -137,7 +203,8 @@
   "consortiumError" : null,
   "consortiumTxHash" : "0x0043b20dce4432160a8205d6a18e0b65aa9101e38cd1b3ff39fee8cf7c8ab1ba",
   "consortiumBlockNumber" : 115,
-  "consortiumSyncTime" : "2026-12-19 19:49:48"
+  "consortiumSyncTime" : "2026-12-19 19:49:48",
+  "imageSha256" : "7d99fac380dc2a2838a7f8908128964464de4dd212e12ace962c6866a5324643"
 }, {
   "key" : "detected:camera_20261221_193948_788_79809ca9.jpg",
   "workpieceNo" : "SN-20261221-007",
@@ -174,14 +241,17 @@
 }, {
   "key" : "detected:camera_20261222_104734_452_037218e5.jpg",
   "workpieceNo" : "SN-20261222-003",
-  "reviewed" : false,
-  "reviewedTime" : null,
+  "reviewed" : true,
+  "reviewedTime" : "2026-12-22 19:31:58",
   "onChain" : false,
   "createdAt" : "2026-12-22 10:58:55",
   "source" : "detected",
   "imageName" : "annotated_camera_20261222_104734_452_037218e5.jpg",
   "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261222_104734_452_037218e5.jpg",
-  "defectCategory" : "裂痕、划痕（4 处）"
+  "defectCategory" : "裂纹、划痕（4 处）",
+  "imageSha256" : "2a873332c19a02bea82fcf77f537d8658351631317c9b0193a3ee24389c93e68",
+  "hashDuplicate" : true,
+  "hashOwnerWorkpieceNo" : "SN-20261219-015"
 }, {
   "key" : "detected:camera_20261219_195954_564_6a0e5e62.jpg",
   "workpieceNo" : "SN-20261219-014",
@@ -221,7 +291,8 @@
   "blockNumber" : 278,
   "storeTime" : "2026-12-19 19:23:28",
   "consortiumSynced" : false,
-  "consortiumError" : null
+  "consortiumError" : null,
+  "imageSha256" : "1877c27ae81332a94a300286f77f87ae55148304066d18ad918a753ebc4ac67f"
 }, {
   "key" : "detected:camera_20261219_194807_877_a1219949.jpg",
   "workpieceNo" : "SN-20261219-009",
@@ -239,7 +310,21 @@
   "blockNumber" : 281,
   "storeTime" : "2026-12-19 19:48:47",
   "consortiumSynced" : false,
-  "consortiumError" : null
+  "consortiumError" : null,
+  "imageSha256" : "2a873332c19a02bea82fcf77f537d8658351631317c9b0193a3ee24389c93e68"
+}, {
+  "key" : "detected:camera_20261223_134723_969_2f431536.jpg",
+  "workpieceNo" : "SN-20261223-002",
+  "reviewed" : false,
+  "reviewedTime" : null,
+  "onChain" : false,
+  "createdAt" : "2026-12-23 13:47:25",
+  "source" : "detected",
+  "imageName" : "annotated_camera_20261223_134723_969_2f431536.jpg",
+  "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261223_134723_969_2f431536.jpg",
+  "defectCategory" : "裂纹（1 处）",
+  "imageSha256" : "c8eed55927bad01c7031a7fd1894fd915e0d5182cb1219f46132ea3fac869b90",
+  "hashDuplicate" : false
 }, {
   "key" : "detected:camera_20261215_123151_992_5b0bd39e.jpg",
   "workpieceNo" : "SN-20261222-002",
@@ -251,6 +336,20 @@
   "imageName" : "annotated_camera_20261215_123151_992_5b0bd39e.jpg",
   "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261215_123151_992_5b0bd39e.jpg",
   "defectCategory" : "划痕（1 处）"
+}, {
+  "key" : "detected:camera_20261223_134704_255_98eca84b.jpg",
+  "workpieceNo" : "SN-20261223-001",
+  "reviewed" : false,
+  "reviewedTime" : null,
+  "onChain" : false,
+  "createdAt" : "2026-12-23 13:47:06",
+  "source" : "detected",
+  "imageName" : "annotated_camera_20261223_134704_255_98eca84b.jpg",
+  "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261223_134704_255_98eca84b.jpg",
+  "defectCategory" : "裂纹、划痕（4 处）",
+  "imageSha256" : "2a873332c19a02bea82fcf77f537d8658351631317c9b0193a3ee24389c93e68",
+  "hashDuplicate" : true,
+  "hashOwnerWorkpieceNo" : "SN-20261219-015"
 }, {
   "key" : "pending:camera_20261217_202154_567_29205d7d.jpg",
   "workpieceNo" : "SN-20261217-004",
@@ -268,7 +367,8 @@
   "blockNumber" : 273,
   "storeTime" : "2026-12-17 20:22:21",
   "consortiumSynced" : false,
-  "consortiumError" : null
+  "consortiumError" : null,
+  "imageSha256" : "5705722086f38f4ead84fd0d1e8a7aa3df1bf2590bbaed73d4b656d4c6d8e07d"
 }, {
   "key" : "pending:camera_20261217_151149_024_dc04cad8.jpg",
   "workpieceNo" : "SN-20261217-001",
@@ -284,7 +384,8 @@
   "packPayload" : "{\"workpieceNo\":\"SN-20261217-001\",\"defectCategory\":\"采集原图（未经检测）\",\"imageName\":\"camera_20261217_151149_024_dc04cad8.jpg\",\"imageSha256\":\"0x8310db26d29d04eecf6ffbf01a3e3951f0a7286036c4bbb6c6c923c830708cd0\",\"source\":\"pending\",\"reviewed\":true,\"packTime\":\"2026-12-17 17:01:32\"}",
   "txHash" : "0xf980382430bc93dad7a199eb3e1e875998601e0a8cc6d0a8f3924ade2867168f",
   "blockNumber" : 268,
-  "storeTime" : "2026-12-17 17:01:32"
+  "storeTime" : "2026-12-17 17:01:32",
+  "imageSha256" : "8310db26d29d04eecf6ffbf01a3e3951f0a7286036c4bbb6c6c923c830708cd0"
 }, {
   "key" : "pending:e2e-test-1797502163.jpg",
   "workpieceNo" : "SN-20261217-002",
@@ -305,7 +406,8 @@
   "consortiumError" : null,
   "consortiumTxHash" : "0xe88a7023a80171ab71952f3cf556dcd85d16f20a282548e39126af086d6f4317",
   "consortiumBlockNumber" : 114,
-  "consortiumSyncTime" : "2026-12-17 18:09:23"
+  "consortiumSyncTime" : "2026-12-17 18:09:23",
+  "imageSha256" : "8310db26d29d04eecf6ffbf01a3e3951f0a7286036c4bbb6c6c923c830708cd0"
 }, {
   "key" : "detected:camera_20261219_194804_639_c52ed4fc.jpg",
   "workpieceNo" : "SN-20261219-008",
@@ -343,7 +445,8 @@
   "packPayload" : "{\"workpieceNo\":\"SN-20261217-001\",\"defectCategory\":\"采集原图（未经检测）\",\"imageName\":\"camera_20261217_151138_107_26e1b269.jpg\",\"imageSha256\":\"0xdd38b433da3cdc86d90aa14b5394c82ce3441eaa1e1bba8d304b088d929b5c15\",\"source\":\"pending\",\"reviewed\":true,\"packTime\":\"2026-12-17 17:01:33\"}",
   "txHash" : "0x4925fcf2b82253e8f82fb1650d4cc813f3782e3c029072f590215a7d1db80e22",
   "blockNumber" : 269,
-  "storeTime" : "2026-12-17 17:01:33"
+  "storeTime" : "2026-12-17 17:01:33",
+  "imageSha256" : "dd38b433da3cdc86d90aa14b5394c82ce3441eaa1e1bba8d304b088d929b5c15"
 }, {
   "key" : "detected:camera_20261221_184430_165_9d5318ef.jpg",
   "workpieceNo" : "SN-20261221-003",
@@ -361,7 +464,8 @@
   "blockNumber" : 286,
   "storeTime" : "2026-12-21 18:55:12",
   "consortiumSynced" : false,
-  "consortiumError" : null
+  "consortiumError" : null,
+  "imageSha256" : "2a873332c19a02bea82fcf77f537d8658351631317c9b0193a3ee24389c93e68"
 }, {
   "key" : "detected:camera_20261219_194041_515_39a1c0dd.jpg",
   "workpieceNo" : "SN-20261219-004",
@@ -388,7 +492,8 @@
   "packPayload" : "{\"workpieceNo\":\"SN-20261217-001\",\"defectCategory\":\"采集原图（未经检测）\",\"imageName\":\"camera_20261217_151120_744_1fa59eb8.jpg\",\"imageSha256\":\"0x13a449d6a61eded5df24672ccfe43760790cb3661fb57e5c7219a3c01ed5a3f0\",\"source\":\"pending\",\"reviewed\":true,\"packTime\":\"2026-12-17 17:01:33\"}",
   "txHash" : "0xc4e623014c07d945ebe737bdba57f1c4b0634d760435533e931e9bf67bd46ca2",
   "blockNumber" : 270,
-  "storeTime" : "2026-12-17 17:01:33"
+  "storeTime" : "2026-12-17 17:01:33",
+  "imageSha256" : "13a449d6a61eded5df24672ccfe43760790cb3661fb57e5c7219a3c01ed5a3f0"
 }, {
   "key" : "detected:camera_20261221_192610_685_e0c263b4.jpg",
   "workpieceNo" : "SN-20261221-004",
@@ -420,7 +525,8 @@
   "consortiumError" : null,
   "consortiumTxHash" : "0xc6c9d0f58974136161e19eb985f732ca855ee4b932bb567a35a95c759a633d51",
   "consortiumBlockNumber" : 117,
-  "consortiumSyncTime" : "2026-12-19 20:04:42"
+  "consortiumSyncTime" : "2026-12-19 20:04:42",
+  "imageSha256" : "f746827524565a2acb7608abab2ef62b63357d98b9465b6ceebcca070feec484"
 }, {
   "key" : "detected:camera_20261219_195937_681_a70b424e.jpg",
   "workpieceNo" : "SN-20261219-013",

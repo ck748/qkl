@@ -64,6 +64,10 @@
               <i class="el-icon-monitor submenu-icon"></i>
               <span>实时检测</span>
             </el-menu-item>
+            <el-menu-item index="/dashboard-v2" class="submenu-item">
+              <i class="el-icon-monitor submenu-icon"></i>
+              <span>实时检测新版</span>
+            </el-menu-item>
             <el-menu-item index="/agv" class="submenu-item">
               <i class="el-icon-truck submenu-icon"></i>
               <span>数字孪生</span>

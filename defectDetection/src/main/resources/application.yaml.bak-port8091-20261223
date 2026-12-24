@@ -1,0 +1,205 @@
+spring:
+  datasource:
+    username: root
+    password: "123456"
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/defect_detection?useUnicode=true&characterEncoding=utf-8&useSSL=true&serverTimezone=UTC
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 50MB
+      max-request-size: 50MB
+  main:
+    banner-mode: off
+  devtools:
+    restart:
+      enabled: false  # 禁用DevTools自动重启，防止桌面应用重复创建窗口
+    livereload:
+      enabled: false  # 禁用LiveReload
+server:
+  port: 8081
+  tomcat:
+    max-http-response-header-size: "16KB"
+  # 边缘算力服务器监控接口（本机 SysMon 采集服务，1 秒采样真实数据）
+  monitor:
+    url: http://127.0.0.1:9010/api/v1/snapshot
+mybatis-plus:
+  global-config:
+    db-config:
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+      logic-delete-field: is_deleted
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+#  configuration:
+#    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+logging:
+  level:
+    org:
+      springframework: INFO
+
+# AI模型配置
+ai:
+  # 模式选择: local(本地Ollama) 或(阿里云)
+  mode: local
+  
+  # 本地Ollama配置
+  local:
+    url: http://localhost:11434/v1/chat/completions
+    model: qwen2.5:7b  # 推荐模型: qwen2.5:7b, qwen2.5:14b, llama3.1:8b
+  
+  # 阿里云通义千问配置
+  cloud:
+    url: https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
+    key: sk-931696cf528645f280b7c3aa5684b8e4
+    model: qwen-turbo  # 可选: qwen-turbo(快速), qwen-plus(平衡), qwen-max(高级)
+
+  # 工业相机图片 AI 检测（/cameraWatch/upload 上传后自动触发）
+  detect:
+    # 模式: yolo=本地 YOLO 服务(predict/main.py, 8090) / qualified=现场判定服务(9001)
+    mode: yolo
+    timeout: 15000
+    yolo:
+      url: http://127.0.0.1:8090/detect
+    qualified:
+      url: http://192.168.1.3:9001/Qualified
+
+# 区块链配置（双链：私有链 + 联盟链）
+# enabled 即"区块链节点连接开关"：
+#   true  = 正常启动，后端启动阶段主动连接节点，连不上直接启动失败报错；
+#   false = 完全不依赖区块链节点，不创建 Client，后端照常启动。
+chain:
+  # ---------- 私有链：Workshop 一/二/三/四、RawMaterial、VideoHash、SimpleHashRegistry ----------
+  private-chain:
+    enabled: true  
+    # 节点 channel 地址：qkl2 虚拟机内 FISCO 节点(20200)经 qemu 转发到宿主机 20200
+    # 注意 5003 是 WeBASE 管理台 HTTP 端口，不是 channel
+    peers: 127.0.0.1:20200
+    group-id: 1
+    cert-path: chain/private-chain/conf
+    hex-private-key: abce280926debccedf8d7b6555b26353573e4cbfa11b4b23fc2cdca9559ddd49
+    # 地址来源：最新私有链工程 application.properties（同名 key 出现两组，后一组覆盖前一组，这里取后一组）
+    # 2026-12-17 更新：workshop-three 随最新链重新部署，地址由 0x97b4e905d36ad9fe463de78c60574d2d773756de 改为下列地址
+    contract:
+      workshop-one: "0xee7bb7925eb173b437d1dff07a5992805d28b191"
+      workshop-two: "0xfa121d87f89947a8eba84fad42405ba1f634a3cf"
+      workshop-three: "0x122b0fde35cc1d0b89721b35ea1e7cd89757ee9a"
+      workshop-four: "0xdda0514583a8009b4cfefdcf8d93a42c5b678460"
+      raw-material: "0x8211416c2c3864d6d4bf6abb6b6f6c43076c9fa9"
+      video-hash: "0x02b4bae384ef091697bd154dff6565264d738d21"
+      simple-hash-registry: "0x4ae6f3b037336daf1ef0ae2d5c5f9d6c16ae3ea8"
+
+  # ---------- 联盟链：WorkshopFour、RawMaterial ----------
+  consortium-chain:
+    enabled: true
+    # 节点 channel 地址：qkl 虚拟机内 FISCO 节点(20200)经 qemu 转发到宿主机 20201
+    # （该转发由 monitor.sock 的 hostfwd_add 动态添加，虚拟机重启后需重新执行）
+    # 注意 5000 是 WeBASE 管理台 HTTP 端口，不是 channel
+    peers: 127.0.0.1:20201
+    group-id: 1
+    cert-path: chain/consortium-chain/conf
+    hex-private-key: 133c66ebc2e128e76a57f18da71e26688553e5f5a9a33ec452dd812570dac87f
+    # 地址来源：最新联盟链工程 application.properties
+    # 2026-12-17 更新：workshop-four 随最新链重新部署，地址由 0xf3bf36aea5f26270d8f78be71d963e41f362be2d 改为下列地址
+    contract:
+      workshop-four: "0xf5eaeaa776bd097116679d5a018ee4eb562e677b"
+      raw-material: "0x8592d4ed48cb19aaf891c746840736d7d5cb8ace"
+      # 合格半轴质检存证（实时检测页跨链同步），部署后填地址
+      half-shaft-quality: "0xa7b023f4467e79608c8bd71ed9b2902095d8eb9b"
+
+# 硬件设备通信配置（原 qkl 后端）
+# AUBO 机械臂 TCP SCRIPT 端口
+aubo:
+  host: 192.168.1.6
+  script-port: 30002
+# VisionMaster 工业相机 TCP Server 端口（后端作为服务端监听）
+vm:
+  tcp:
+    port: 8888
+    capture-timeout: 5000
+# 实时检测图片墙目录与最大展示数量
+detection:
+  image:
+    dir: ./detectPicture/2
+    max: 28
+
+# 桌面客户端界面开关：false=不弹出 Swing 主窗口，只提供 Web 服务（服务器部署用）
+gui:
+  enabled: false
+
+# 链上合约源码 / 漏洞分析页面（移植自 trace-system）
+# 私有链：qkl2 虚拟机；联盟链：qkl 虚拟机。下列端口均为宿主机 SSH 隧道，由对应 systemd 服务维持
+webase:
+  chain-name: 单群组四节点私有链
+  chain-host: 192.168.1.3:5003
+  # 13309 = 宿主机 -> qkl2 内 fisco-bcos JSON-RPC 8545（rpc-qkl2-tunnel.service）
+  rpc: http://127.0.0.1:13309
+  group-id: 1
+  # 15002 = 宿主机 -> qkl2 内 WeBASE-Front 5002（front-qkl2-tunnel.service），编译 / 部署用
+  front:
+    url: http://127.0.0.1:15002/WeBASE-Front
+  # 部署签名用户（tb_user.sign_user_id）
+  sign-user-id: 2d07cb06c07748fcb22407d382889576
+  deploy-account: admin
+  solc-dir: /root/.solc-select/artifacts
+  # 13306 = 宿主机 -> qkl2 内 MySQL 3306（mysql-qkl2-tunnel.service）
+  mysql:
+    url: jdbc:mysql://127.0.0.1:13306/webasenodemanager?useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    username: root
+    password: "000000"
+
+  # 联盟链（qkl 虚拟机）
+  consortium:
+    chain-name: 三群组八节点联盟链
+    chain-host: 192.168.1.3:5000
+    # 13308 = 宿主机 -> qkl 内 fisco-bcos JSON-RPC 8545（rpc-qkl1-tunnel.service）
+    rpc: http://127.0.0.1:13308
+    group-id: 1
+    # 15001 = 宿主机 -> qkl 内 WeBASE-Front 5002（front-qkl1-tunnel.service）
+    front:
+      url: http://127.0.0.1:15001/WeBASE-Front
+    sign-user-id: 1440e071dfff4f7d97338a1f85c10e97
+    deploy-account: admin
+    # 13307 = 宿主机 -> qkl 内 MySQL 3306（mysql-qkl1-tunnel.service）
+    mysql:
+      url: jdbc:mysql://127.0.0.1:13307/webasenodemanager?useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+      username: root
+      password: "000000"
+
+# 智能体广场 · 扣子（Coze）开放平台接入
+# 智能体本体在扣子端创建，这里只做「智能体编号 -> bot_id」转发。
+# token 为空时，前端智能体广场以「静态演示」模式运行，不会真实调用扣子。
+coze:
+  # 国内版 https://api.coze.cn ；国际版 https://api.coze.com
+  base-url: https://api.coze.cn
+  # 扣子个人访问令牌（PAT），形如 pat_xxxx；填入后重启后端即可真实调用
+  # 警告：本文件已被 git 跟踪且远程为公开仓库，提交/推送前请先移除该令牌或改为环境变量占位符
+  token: "pat_fsNLHpDKdVOa3toYy2TcyWZKEgMOj9kivlx7lRzvkEn7z8iZUnuhjA1Oosd4eDSO"
+  # 单次对话总超时（含轮询）与轮询间隔，单位毫秒
+  timeout-ms: 120000
+  poll-interval-ms: 1000
+  # 智能体编号 -> 扣子 bot_id（来源：A-智能体广场接入包 2026-12-21，12 个智能体均已发布到 Coze 商场）
+  bots:
+    # 工程助手区
+    E1: "7719156331039162395"   # 智能合约开发智能体（E1/E2 合并）
+    E3: "7718731879721353258"   # 跨链同步助手
+    E4: "7717854562124136475"   # 接口联调助手
+    E5: "7720139493386584073"   # 硬件点位采集助手
+    # 生产业务区
+    B1: "7720618909934305290"   # 质量诊断智能体
+    B2: "7720633763726098459"   # 可信溯源智能体
+    B3: "7720652167660437538"   # 安全合规智能体
+    B4: "7720640377082429475"   # 处置调度智能体
+    # 扩展区
+    X1: "7721223331668164644"   # 项目打包检查智能体
+    X2: "7721229782020669450"   # 链上证据查询智能体
+    X3: "7721214078127325203"   # 案例复盘与生产优化智能体
+    # 协同编排区
+    C1: "7720638296703303699"   # 协同分析助手
+
+# 智能体广场 · 代码上下文开关
+agent:
+  # true  = 每次对话自动附带本地检索到的项目代码（消息约 1~4 万字符，响应慢，可能超时）
+  # false = 只发用户问题；代码由扣子知识库提供（sync-coze-kb.py 已上传 30 个文档并绑定 12 个智能体）
+  code-context-enabled: false

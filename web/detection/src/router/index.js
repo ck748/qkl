@@ -37,6 +37,7 @@ const routes = [
             { path: '/daping', name: 'Daping', meta: { name: '数据大屏' }, component: () => import('../components/daping.vue') }, // 新增数据大屏路由
             { path: '/picture_detection', name: 'Picture_detection', meta: { name: '图片检测' }, component: () => import('../components/picture_detection.vue') },
             { path: '/dashboard', name: 'Dashboard', meta: { name: '实时检测' }, component: () => import('../components/dashboard.vue') },
+            { path: '/dashboard-v2', name: 'DashboardV2', meta: { name: '实时检测新版' }, component: () => import('../components/dashboard-v2.vue') },
             { path: '/device-manager', name: 'DeviceManager', meta: { name: '设备管理' }, component: () => import('../components/deviceManager.vue') },
             { path: '/alarm-list', name: 'AlarmList', meta: { name: '告警列表' }, component: () => import('../components/alarmList.vue') },
             { path: '/agv', name: 'Agv', meta: { name: '数字孪生' }, component: () => import('../components/agvControl.vue') },
