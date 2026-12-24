@@ -200,6 +200,9 @@ public class AuboRobotService {
     @Autowired(required = false)
     private VmCameraTriggerService vmCameraTriggerService;
 
+    @Autowired(required = false)
+    private AuboArchiveService auboArchiveService;
+
     /** 是否使用 VM 握手模式（VM 未连接时降级为固定等待） */
     private boolean useVmHandshake = false;
 
@@ -250,7 +253,12 @@ public class AuboRobotService {
         sb.append("}\n");
         sb.append(String.format("    moveJoint(target, %.4f, %.4f, 0.0, 0)\n", velocity, acceleration));
         sb.append("end");
-        return sendScript(sb.toString());
+        String script = sb.toString();
+        boolean ok = sendScript(script);
+        if (auboArchiveService != null) {
+            auboArchiveService.archiveJointMove(jointAngles, velocity, acceleration, ok, script, "关节运动指令");
+        }
+        return ok;
     }
 
     /**
@@ -279,7 +287,12 @@ public class AuboRobotService {
         sb.append("}\n");
         sb.append(String.format("    moveLine(target, %.4f, %.4f, 0.0, 0)\n", velocity, acceleration));
         sb.append("end");
-        return sendScript(sb.toString());
+        String script = sb.toString();
+        boolean ok = sendScript(script);
+        if (auboArchiveService != null) {
+            auboArchiveService.archiveLineMove(pose, velocity, acceleration, ok, script, "直线运动指令");
+        }
+        return ok;
     }
 
     /**

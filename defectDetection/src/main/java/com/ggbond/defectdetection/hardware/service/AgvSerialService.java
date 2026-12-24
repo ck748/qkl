@@ -2,6 +2,7 @@ package com.ggbond.defectdetection.hardware.service;
 
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -28,6 +29,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Service
 public class AgvSerialService {
 
+    @Autowired
+    private AgvArchiveService agvArchiveService;
     /** 查询指令帧：00 01 04 A5 5A 06 26 FF + 校验 */
     private static final byte[] QUERY_FRAME = buildFrame(new byte[]{
             (byte) 0xA5, (byte) 0x5A, (byte) 0x06, (byte) 0x26, (byte) 0xFF});
@@ -335,8 +338,14 @@ public class AgvSerialService {
         st.put("mode", u(f, o + 18));
         st.put("charging", u(f, o + 27));
         latestStatus = st;
-        lastStatusTime = System.currentTimeMillis();
-        broadcast(st);
+	   lastStatusTime = System.currentTimeMillis();
+// ===== 新增：qkl 收到合法 0x25 状态帧后写入 sysmon.agv_samples =====
+	   try {
+        	agvArchiveService.archiveFromFrame(f, o);
+		} catch (Exception ex) {
+          log.warn("[AGV-DB] archive dispatch failed: {}", ex.getMessage());
+		}
+		broadcast(st);
     }
 
     private static int u(byte[] f, int i) {
