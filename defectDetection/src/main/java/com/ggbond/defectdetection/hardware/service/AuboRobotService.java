@@ -167,20 +167,31 @@ public class AuboRobotService {
         }
     }
 
-    // ==================== 7 个示教点位（单位：度） ====================
+    // ==================== 7 个示教点位（笛卡尔位姿：mm / rad） ====================
 
     /**
-     * 7 个扫描点位，从左到右 (P1~P7)，每个点位连续拍 4 张，间隔 0.2 秒。
+     * 7 个扫描点位，按示教顺序 (P1~P7)，每个点位连续拍 4 张，间隔 0.2 秒。
+     * 数值为示教器「基座」坐标系实测位姿：X/Y/Z 单位 mm，RX/RY/RZ 单位 rad，
+     * 调用 moveLine 前需通过 poseMeters() 转换为米。
      */
     private static final double[][] SCAN_POSITIONS = {
-            {47.18, 19.35, -103.00, -31.83, -90.64, -40.92},  // P1
-            {61.63, 11.76, -113.88, -34.98, -90.49, -26.47},  // P2
-            {73.79, 9.95, -116.62, -35.83, -90.34, -14.31},   // P3
-            {86.62, 11.29, -115.45, -35.93, -90.16, -1.48},   // P4
-            {99.83, 15.80, -110.05, -35.02, -89.97, 11.73},   // P5
-            {110.71, 22.20, -101.40, -32.79, -89.82, 22.61},  // P6
-            {120.96, 31.40, -87.47, -28.11, -89.68, 32.85},   // P7
+            {466.68, 554.23, 289.93, 3.078, 0.046, -3.080},   // P1
+            {330.61, 554.23, 289.93, 3.078, 0.046, -3.080},   // P2
+            {245.65, 554.23, 289.93, 3.078, 0.046, -3.080},   // P3
+            {143.96, 554.23, 289.94, 3.078, 0.046, -3.080},   // P4
+            {48.40, 554.23, 289.95, 3.078, 0.046, -3.080},    // P5
+            {-78.40, 554.23, 289.95, 3.078, 0.046, -3.080},   // P6
+            {-242.60, 554.23, 289.96, 3.078, 0.046, -3.080},  // P7
     };
+
+    /** 示教器位姿（mm/rad）转 moveLine 所需单位（m/rad） */
+    private static double[] poseMeters(double[] poseMm) {
+        double[] p = poseMm.clone();
+        p[0] /= 1000.0;
+        p[1] /= 1000.0;
+        p[2] /= 1000.0;
+        return p;
+    }
 
     /** 扫描运行状态 */
     private volatile boolean scanning = false;
@@ -313,29 +324,30 @@ public class AuboRobotService {
     // ==================== 工作流封装 ====================
 
     /**
-     * 拍照准备动作：机械臂移动到拍照位置（P2）。
+     * 拍照准备动作：机械臂直线运动到拍照位置（新示教点位的 P2）。
      */
     public boolean moveToPhotoPosition() {
-        double[] photoAngles = {61.63, 11.76, -113.88, -34.98, -90.49, -26.47};
-        return moveJointDeg(photoAngles, 1.0, 1.0);
+        return moveLine(poseMeters(SCAN_POSITIONS[1]), 0.3, 0.3);
     }
 
+    /** 原位（home）位：示教器「基座」坐标系实测位姿，X/Y/Z 单位 mm，RX/RY/RZ 单位 rad */
+    private static final double[] HOME_POSITION = {136.40, 492.20, 366.91, -3.132, 0.002, -3.122};
+
     /**
-     * 拍照完成后的复位动作（回到 home 位）。
+     * 拍照完成后的复位动作：机械臂直线运动回到 home 位。
      */
     public boolean moveToHomePosition() {
-        double[] homeAngles = {83.55, -21.63, -74.04, 37.12, -90.20, -3.67};
-        return moveJointDeg(homeAngles, 1.0, 1.0);
+        return moveLine(poseMeters(HOME_POSITION), 0.3, 0.3);
     }
 
     /**
-     * 校准动作：机械臂移动到 P1 点位。
+     * 校准动作：机械臂直线运动到 P1 点位。
      */
     public boolean moveToCalibratePosition() {
-        return moveJointDeg(SCAN_POSITIONS[0].clone(), 1.0, 1.0);
+        return moveLine(poseMeters(SCAN_POSITIONS[0]), 0.3, 0.3);
     }
 
-    /**
+      /**
      * 完整拍照流程：移动到拍照位 → 触发拍照 → 通知 AGV。
      */
     public boolean executePhotoWorkflow(int agvDoIndex) {
@@ -393,11 +405,11 @@ public class AuboRobotService {
                 double[] pos = SCAN_POSITIONS[i];
                 String posName = "P" + (i + 1);
 
-                scanLog.add(String.format("--- 移动到 %s (J1=%.1f° J2=%.1f° J3=%.1f° J4=%.1f° J5=%.1f° J6=%.1f°) ---",
+                scanLog.add(String.format("--- 移动到 %s (X=%.1f Y=%.1f Z=%.1f RX=%.3f RY=%.3f RZ=%.3f) ---",
                         posName, pos[0], pos[1], pos[2], pos[3], pos[4], pos[5]));
                 log.info("[扫描] 移动到 {}", posName);
 
-                boolean moved = moveJointDeg(pos, 1.0, 1.0);
+                boolean moved = moveLine(poseMeters(pos), 0.3, 0.3);
                 if (!moved) {
                     scanLog.add("[ERROR] 移动失败: " + posName);
                     log.error("[扫描] 移动到 {} 失败", posName);

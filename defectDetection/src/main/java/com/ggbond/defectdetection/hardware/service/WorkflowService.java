@@ -17,8 +17,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * 流程：
  * 1. AGV 从 1 号站（上料区）出发 → 移动到 2 号站（检测区）停止
  * 2. AGV 到站后 → 触发机械臂 7 点位 × 4 张 = 28 次拍照
- * 3. 扫描完成后 → AGV 前往 7 号站（分拣区）
- * 4. AGV 到站 → 流程完成
+ * 3. 拍照完成后 → 流程结束（AGV 留在 2 号站，不再前往 7 号站）
  */
 @Slf4j
 @Service
@@ -35,7 +34,6 @@ public class WorkflowService {
         IDLE,
         AGV_TO_STATION2,
         SCANNING,
-        AGV_TO_STATION7,
         COMPLETED,
         ERROR
     }
@@ -70,8 +68,6 @@ public class WorkflowService {
                 return "AGV→2号站（等待到站）";
             case SCANNING:
                 return "机械臂 28 点位扫描中...";
-            case AGV_TO_STATION7:
-                return "扫描完成→AGV→7号站";
             case COMPLETED:
                 return "流程完成";
             case ERROR:
@@ -82,9 +78,9 @@ public class WorkflowService {
     }
 
     /**
-     * 启动完整工作流（1号站出发 → 2号站检测 → 7号站分拣）。
+     * 启动完整工作流（1号站出发 → 2号站检测拍照，拍照后留在2号站）。
      */
-    public synchronized void startWorkflow(int station2, int station7, int robotDoIndex) {
+    public synchronized void startWorkflow(int station2, int robotDoIndex) {
         if (currentState.get() != WorkflowState.IDLE
                 && currentState.get() != WorkflowState.COMPLETED
                 && currentState.get() != WorkflowState.ERROR) {
@@ -94,7 +90,7 @@ public class WorkflowService {
 
         currentWorkflow = workflowExecutor.submit(() -> {
             try {
-                runWorkflow(station2, station7, robotDoIndex);
+                runWorkflow(station2, robotDoIndex);
             } catch (Exception e) {
                 log.error("工作流执行异常: {}", e.getMessage(), e);
                 currentState.set(WorkflowState.ERROR);
@@ -102,33 +98,12 @@ public class WorkflowService {
         });
     }
 
-    /** 使用默认参数启动（1号站出发 → 2号站 → 7号站） */
+    /** 使用默认参数启动（1号站出发 → 2号站检测拍照） */
     public void startWorkflow() {
-        startWorkflow(2, 7, 0);
+        startWorkflow(2, 0);
     }
 
-    /**
-     * 启动工作流（拍照后留在2号站，不前往7号站）。
-     */
-    public synchronized void startWorkflowStayAtStation2(int station2, int robotDoIndex) {
-        if (currentState.get() != WorkflowState.IDLE
-                && currentState.get() != WorkflowState.COMPLETED
-                && currentState.get() != WorkflowState.ERROR) {
-            log.warn("工作流正在运行中，当前状态：{}", currentState.get());
-            return;
-        }
-
-        currentWorkflow = workflowExecutor.submit(() -> {
-            try {
-                runWorkflowStayAtStation2(station2, robotDoIndex);
-            } catch (Exception e) {
-                log.error("工作流执行异常：{}", e.getMessage(), e);
-                currentState.set(WorkflowState.ERROR);
-            }
-        });
-    }
-
-    private void runWorkflowStayAtStation2(int station2, int robotDoIndex) throws Exception {
+    private void runWorkflow(int station2, int robotDoIndex) throws Exception {
         log.info("===== 工作流启动（拍照后留2号站模式）=====");
 
         currentState.set(WorkflowState.AGV_TO_STATION2);
@@ -148,36 +123,6 @@ public class WorkflowService {
         log.info("[步骤3] 拍照完成，AGV 留在 {} 号站", station2);
         currentState.set(WorkflowState.COMPLETED);
         log.info("===== 工作流完成（AGV 留在2号站）=====");
-    }
-
-    private void runWorkflow(int station2, int station7, int robotDoIndex) throws Exception {
-        log.info("===== 工作流启动 =====");
-
-        currentState.set(WorkflowState.AGV_TO_STATION2);
-        log.info("[步骤1] AGV 前往 {} 号站（检测区）", station2);
-        sendCommandRetry(0x9D, station2, 0x00);
-        if (!waitForAgvArrival(station2, 60)) {
-            throw new RuntimeException("AGV 未在 60 秒内到达 " + station2 + " 号站");
-        }
-        log.info("[步骤1] AGV 已到达 {} 号站，准备启动扫描", station2);
-
-        currentState.set(WorkflowState.SCANNING);
-        log.info("[步骤2] 开始 28 点位扫描");
-
-        String scanResult = auboRobotService.executeScanPattern(2000, 2000);
-        log.info("[步骤2] 扫描完成: {}", scanResult);
-
-        currentState.set(WorkflowState.AGV_TO_STATION7);
-        log.info("[步骤3] 扫描完成，AGV 前往 {} 号站", station7);
-        sendCommandRetry(0x9D, station7, 0x00);
-
-        if (!waitForAgvArrival(station7, 60)) {
-            throw new RuntimeException("AGV 未在 60 秒内到达 " + station7 + " 号站");
-        }
-        log.info("[步骤3] AGV 已到达 {} 号站", station7);
-
-        currentState.set(WorkflowState.COMPLETED);
-        log.info("===== 工作流完成 =====");
     }
 
     private void sendCommandRetry(int sub, int p1, int p2) {

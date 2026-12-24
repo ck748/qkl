@@ -756,44 +756,38 @@
                       @click="agvReset"
                     >复位</el-button>
                   </div>
-                  <!-- 6个站点导航按钮 -->
+                  <!-- 5个站点导航按钮 -->
                   <div class="btn-group-grid" style="margin-top: 8px;">
                     <el-button
                       type="primary"
                       size="small"
                       :disabled="!agvConnected"
                       @click="agvGoStation(1)"
-                    >1号站</el-button>
+                    >上料区</el-button>
                     <el-button
                       type="primary"
                       size="small"
                       :disabled="!agvConnected"
                       @click="agvGoStation(2)"
-                    >2号站</el-button>
+                    >检测区</el-button>
                     <el-button
                       type="primary"
                       size="small"
                       :disabled="!agvConnected"
                       @click="agvGoStation(7)"
-                    >7号站</el-button>
+                    >缺陷区</el-button>
                     <el-button
                       type="primary"
                       size="small"
                       :disabled="!agvConnected"
                       @click="agvGoStation(4)"
-                    >4号站</el-button>
+                    >合格区</el-button>
                     <el-button
                       type="primary"
                       size="small"
                       :disabled="!agvConnected"
                       @click="agvGoStation(5)"
-                    >5号站</el-button>
-                    <el-button
-                      type="primary"
-                      size="small"
-                      :disabled="!agvConnected"
-                      @click="agvGoStation(6)"
-                    >6号站</el-button>
+                    >中转区</el-button>
                   </div>
                   <div class="control-subrow" style="margin-top: 10px;">
                     <span class="tip-label" style="width: 58px;">检测结果:</span>
@@ -820,7 +814,7 @@
                     <el-tag :type="workflowTagType" size="small">{{ workflowStateText }}</el-tag>
                   </div>
                   <div class="workflow-flow-desc">
-                    AGV从1号站出发 → AGV→2号站 → 机械臂扫描 → AGV→7号站
+                    AGV从1号站出发 → AGV→2号站 → 机械臂扫描拍照（拍完留在检测区）
                   </div>
                   <div class="btn-group-grid" style="margin-top: 10px;">
                     <el-button
@@ -1167,7 +1161,6 @@ export default {
         AGV_TO_STATION2: 'AGV→2号站',
         SIGNAL_ROBOT: '已发信号→等待机械臂响应',
         WAIT_ROBOT_DONE: '机械臂动作中→等待完成信号',
-        AGV_TO_STATION7: '收到完成信号→AGV→7号站',
         COMPLETED: '已完成',
         ERROR: '异常'
       };
@@ -1179,7 +1172,6 @@ export default {
         AGV_TO_STATION2: '',
         SIGNAL_ROBOT: 'warning',
         WAIT_ROBOT_DONE: 'warning',
-        AGV_TO_STATION7: '',
         COMPLETED: 'success',
         ERROR: 'danger'
       };

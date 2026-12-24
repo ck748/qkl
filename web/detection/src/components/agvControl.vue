@@ -170,7 +170,6 @@ export default {
         IDLE: '空闲',
         AGV_TO_STATION2: 'AGV→2号站',
         SCANNING: '28点位扫描中',
-        AGV_TO_STATION7: '扫描完成→AGV→7号站',
         COMPLETED: '已完成',
         ERROR: '异常'
       };
@@ -181,7 +180,6 @@ export default {
         IDLE: 'info',
         AGV_TO_STATION2: '',
         SCANNING: 'warning',
-        AGV_TO_STATION7: '',
         COMPLETED: 'success',
         ERROR: 'danger'
       };
@@ -396,10 +394,10 @@ export default {
             ease: 'power1.inOut'
           });
         } else if (i === 4) {
-          // "分拣已完成"：沿直线轨道驶向终点划痕区
+          // "分拣已完成"：沿划痕线驶到岔口后继续向前，停在支线前端划痕区(7, 4.5)
           gsap.to(pos, {
             x: 7.0,
-            z: 1.5,
+            z: 4.5,
             duration: 3.0,
             ease: 'power1.inOut'
           });
@@ -679,16 +677,9 @@ export default {
           this.runInfiniteInspectionAnimation(true);
           break;
         }
-        case 'AGV_TO_STATION7': {
-          // 扫描完成，机械臂复位，AGV 驶向划痕区
-          this.stopInspection();
-          this.setStepsDone(2);
-          this.setStepActive(3);
-          this.animateAgvToSortZone();
-          break;
-        }
         case 'COMPLETED': {
-          // 流程完成，标记步骤
+          // 拍照完成：停止机械臂动画，AGV 留在检测区，不再驶向7号站（分拣区）
+          this.stopInspection();
           this.setStepsDone(3);
           this.setStepActive(4);
           setTimeout(() => this.setStepDone(4), 1500);
@@ -718,12 +709,12 @@ export default {
       });
     },
 
-    /** AGV 沿直线轨道驶向终点划痕区 */
+    /** AGV 沿划痕线驶到岔口后继续向前，停在支线前端划痕区(7, 4.5) */
     animateAgvToSortZone() {
       if (!this._agvModel) return;
       const pos = this._agvModel.position;
       gsap.killTweensOf(pos);
-      gsap.to(pos, { x: 7.0, z: 1.5, duration: 3.0, ease: 'power1.inOut' });
+      gsap.to(pos, { x: 7.0, z: 4.5, duration: 3.0, ease: 'power1.inOut' });
     },
 
     /** 将指定索引及之前的步骤标记为 done */
@@ -754,8 +745,9 @@ export default {
       this._minted = {};
       if (this._jointNodes) this.stopInspection();
       
-      // 流程重置时，让 AGV 回到起点 (X: -7)
+      // 流程重置时，让 AGV 回到起点上料区 (X: -7)
       if (this._agvModel) {
+        gsap.killTweensOf(this._agvModel.position);
         gsap.to(this._agvModel.position, {
           x: -7,
           z: 1.5,
@@ -808,14 +800,20 @@ export default {
       // 机械臂正上方的区块链
       this.initChain(scene);
 
-      // 3. 添加 AGV 运行轨迹：上料区 → 检测区 → 划痕区终点，全程一条直线（z = 1.5）
+      // 3. 添加 AGV 运行轨迹：主线一条直线（z = 1.5）：上料区(X:-7) → 检测区(X:0) → 岔口(X:7)；
+      // 另在岔口处一条竖向支线(X:7)两头超出主线：后端(远处,左)=合格区(Z:-2.5)，前端(近处,右)=划痕区(Z:4.5)，检测完去划痕区
       // 履带主体(亮蓝色地板轨道, 不受光照影响)
-      // 范围 [-8.2, 7.0]，长度 15.2，中心点 x = -0.6
+      // 主线范围 [-8.2, 7.0]，长度 15.2，中心点 x = -0.6
       const trackGeo = new THREE.BoxGeometry(15.2, 0.02, 0.4);
       const trackMat = new THREE.MeshBasicMaterial({ color: 0x42a5f5 });
       const track = new THREE.Mesh(trackGeo, trackMat);
       track.position.set(-0.6, 0.02, 1.5);
       scene.add(track);
+      // 竖向支线：合格区(7, -2.5) → 岔口(7, 1.5) → 划痕区(7, 4.5)，两头超出主线
+      const branchGeo = new THREE.BoxGeometry(0.4, 0.02, 7.4);
+      const branch = new THREE.Mesh(branchGeo, trackMat);
+      branch.position.set(7.0, 0.02, 1.0);
+      scene.add(branch);
 
       // 放置一段引导线的辅助函数
       const tape = (len, color, x, z, angleY) => {
@@ -829,10 +827,13 @@ export default {
       };
       // 共用引导线(金色): 上料区(X:-7) → 检测区(X:0) → 分岔口(X:1.2)
       tape(8.2, 0xffd700, -2.9, 1.5);
-      // 划痕线(橙): 分岔口(X:1.2) → 终点(X:7.0)，与共用线共线
+      // 划痕线(橙): 分岔口(X:1.2) → 岔口(X:7.0)，再接前端支线到划痕区(Z:4.5)
       tape(5.8, 0xe6a23c, 4.1, 1.5);
+      tape(3.0, 0xe6a23c, 7.0, 3.0, Math.PI / 2);
+      // 合格线(绿): 后端支线，岔口(Z:1.5) → 合格区(Z:-2.5)
+      tape(4.0, 0x22c55e, 7.0, -0.5, Math.PI / 2);
 
-      // 末端卸货区域块(只剩划痕区)
+      // 末端卸货区域块(合格区 + 划痕区两个终点)
       const zone = (x, z, color) => {
         const m = new THREE.Mesh(
           new THREE.BoxGeometry(0.9, 0.015, 0.8),
@@ -841,9 +842,10 @@ export default {
         m.position.set(x, 0.033, z);
         scene.add(m);
       };
-      zone(7.0, 1.5, 0xe6a23c); // 划痕区
+      zone(7.0, -2.5, 0x22c55e); // 合格区(支线后端, 左侧)
+      zone(7.0, 4.5, 0xe6a23c); // 划痕区(支线前端, 右侧)
 
-      // 地面文字标牌(划痕区)
+      // 地面文字标牌(两个终点)
       const labelTexture = (text, color) => {
         const cv = document.createElement('canvas');
         cv.width = 512; cv.height = 128;
@@ -874,7 +876,8 @@ export default {
         mesh.rotation.x = Math.PI / 2;
         scene.add(mesh);
       };
-      floorLabel('划痕区', '#E6A23C', 7.0, 1.5);
+      floorLabel('合格区', '#67C23A', 7.0, -2.5);
+      floorLabel('划痕区', '#E6A23C', 7.0, 4.5);
 
       // 使用普通变量存储 Three.js 核心对象及关节节点，避免 Vue 响应式污染
       let model = null;
@@ -888,7 +891,7 @@ export default {
         model = gltf.scene;
         this._agvModel = model; // 绑定到实例上以便进行动画控制
         
-        // 初始位置：放置在起点 (X: -7)
+        // 初始位置：放置在起点上料区 (X: -7)
         model.position.set(-7, 0.03, 1.5);
         
         model.scale.set(2, 2, 2); // 放大模型的尺寸 (之前是 0.8)
@@ -1334,7 +1337,7 @@ export default {
       ground.position.y = -0.02;
       group.add(ground);
 
-      // 左侧方形箱体/货架
+      // 左侧方形箱体/货架(上料区附近)
       box(0.5, 0.9, 0.5, orange, -6.2, 0.45, -0.4);
       box(0.5, 0.9, 0.5, metal, -6.2, 0.45, 0.35);
       box(1.8, 1.1, 0.5, metal, -5.6, 0.55, -2.5);
