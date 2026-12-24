@@ -266,6 +266,10 @@
           <button class="close" @click="closeDetail">✕</button>
         </div>
         <div class="mbody qa-only">
+          <!-- Coze 商场跳转（接入包 jump_url） -->
+          <div class="store-row" v-if="detail.store">
+            <a :href="detail.store" target="_blank" rel="noopener">↗ 在 Coze 商场打开该智能体</a>
+          </div>
           <!-- 问答框（置顶，仅此保留） -->
           <div class="sec coze">
             <div class="coze-row">
@@ -303,9 +307,9 @@ const GROUPS = [
   { key: '扩展', label: '扩展能力 · 即将上线', no: '04' }
 ];
 
-// 智能体清单：工程助手区（E1 智能合约 / E3 跨链同步 / E4 接口联调 / E5 硬件点位采集）/ B1-B4 生产业务 / X1-X3 扩展
+// 智能体清单（接入包 2026-12-24 最终版，13 个）：工程助手区 E1/E3/E4/E5 / 设备安全区 D1 / B1-B4 生产业务 / X1-X3 扩展 / C1 协同；store 为 Coze 商场跳转地址
 const AGENTS = [
-  { id: 'E4', grp: '集成', name: '接口联调助手', owner: '系统集成工程师',
+  { id: 'E4', grp: '集成', name: '接口联调助手', owner: '系统集成工程师', store: 'https://www.coze.cn/store/agent/7717854562124136475?bot_id=true',
     duty: '前后端接口字段映射、联调日志定位、报错建议',
     input: '接口文档＋日志＋报错', output: '字段映射、联调建议、问题定位',
     evidence: '接口文档、联调日志', gate: false, notDo: '不自动改生产代码', soon: false,
@@ -313,7 +317,7 @@ const AGENTS = [
     outJSON: { mapping: { image_hash: 'imageHash', tx_hash: 'txHash' }, suggestion: '补字段并统一驼峰命名', locate: 'DefectController#report L142' },
     audit: '0x4b17…8e2f', caller: '系统集成工程师 / D' },
 
-  { id: 'X1', grp: '集成', name: '项目打包检查智能体', owner: '系统集成工程师',
+  { id: 'X1', grp: '集成', name: '项目打包检查智能体', owner: '系统集成工程师', store: 'https://www.coze.cn/store/agent/7721223331668164644?bot_id=true',
     duty: '检查依赖、配置、构建产物、部署清单、回滚',
     input: '项目资料、package.json、pom.xml、构建/部署日志', output: 'checks、blocking、warnings、commands、checklist、missing',
     evidence: '依赖清单、构建产物', gate: false, notDo: '不执行部署', soon: false,
@@ -321,7 +325,7 @@ const AGENTS = [
     outJSON: { checks: ['依赖完整', '配置一致'], blocking: [], warnings: ['dist 未压缩'], commands: ['mvn -q clean package'], checklist: ['回滚脚本已归档'], missing: [] },
     audit: '0x——', caller: '系统集成工程师 / D' },
 
-  { id: 'E1', grp: '区块链', name: '智能合约开发智能体', owner: '区块链工程师',
+  { id: 'E1', grp: '区块链', name: '智能合约开发智能体', owner: '区块链工程师', store: 'https://www.coze.cn/store/agent/7719156331039162395?bot_id=true',
     duty: '生成、扫描并复核 FISCO BCOS 2.9.2 / Solidity 0.6.x 合约；固定演示',
     input: '业务需求、固定提示词、合约源码、diff、业务规则', output: '合约源码/固定合约；漏洞列表、风险等级、整改建议、复核结论',
     evidence: 'SmartLlama 扫描报告、整改 diff', gate: true, notDo: '不自动部署、不替代人改', soon: false,
@@ -329,7 +333,7 @@ const AGENTS = [
     outJSON: { vulns: [{ id: 'V-01', level: '中', desc: '事件写入缺少权限校验' }], risk_level: '中', advice: '增加 onlyOperator 修饰符', evidence_ref: 'SmartLlama-2026-0618-09', review: { conclusion: '剩余风险低', remain_risk: 1, deploy_allowed: true } },
     audit: '0x7a3f…e41c', caller: '区块链工程师 / B' },
 
-  { id: 'E3', grp: '区块链', name: '跨链同步助手', owner: '区块链工程师 / 系统集成工程师',
+  { id: 'E3', grp: '区块链', name: '跨链同步助手', owner: '区块链工程师 / 系统集成工程师', store: 'https://www.coze.cn/store/agent/7718731879721353258?bot_id=true',
     duty: 'WeCross 同步脚本建议、同步状态检查、双链一致性诊断',
     input: '交易哈希＋链配置', output: '同步脚本建议、同步状态、异常诊断',
     evidence: 'WeCross 日志、双链状态', gate: true, notDo: '不自动放行跨链', soon: false,
@@ -337,7 +341,7 @@ const AGENTS = [
     outJSON: { sync_script: 'wecross sync --resource axle.defect --tx 0xTX20260001', status: 'synced', consistency: { private: 1287, alliance: 2045 } },
     audit: '0x5d31…f2a9', caller: '区块链工程师 / B' },
 
-  { id: 'X2', grp: '区块链', name: '链上证据查询智能体', owner: '区块链工程师',
+  { id: 'X2', grp: '区块链', name: '链上证据查询智能体', owner: '区块链工程师', store: 'https://www.coze.cn/store/agent/7721229782020669450?bot_id=true',
     duty: '按事件/半轴/交易哈希查询存证、跨链、审计证据',
     input: 'eventId、axleId、txHash、imageHash', output: 'chain_evidence、evidence、missing、limitations、handoff',
     evidence: '私有链、联盟链、审计链', gate: false, notDo: '不写入链上数据', soon: false,
@@ -345,7 +349,7 @@ const AGENTS = [
     outJSON: { chain_evidence: { block: 1287, tx: '0xTX20260001' }, evidence: ['存证记录', '跨链记录'], missing: [], limitations: ['仅查已上链数据'], handoff: 'B2 可信溯源' },
     audit: '0x——', caller: '区块链工程师 / B' },
 
-  { id: 'E5', grp: '安全', name: '硬件点位采集助手', owner: '安全生产工程师',
+  { id: 'E5', grp: '安全', name: '硬件点位采集助手（专注于小车）', owner: '安全生产工程师', store: 'https://www.coze.cn/store/agent/7720139493386584073?bot_id=true',
     duty: '小车到达点位等硬件信息采集入库与前端显示',
     input: '设备协议＋点位配置', output: '采集接口建议、入库结构、前端字段',
     evidence: '硬件采集日志、点位表', gate: false, notDo: '不判断缺陷，只保证物理上下文可信采集', soon: false,
@@ -353,7 +357,15 @@ const AGENTS = [
     outJSON: { api: '/cart/position', struct: { cart: 'AGV-02', point: 'P-07', ts: '2026-06-18 10:32:41' }, frontend: ['点位徽标', '采集时间戳'] },
     audit: '0x9e02…5c3d', caller: '安全生产工程师 / C' },
 
-  { id: 'X3', grp: '扩展', name: '案例复盘与生产优化智能体', owner: '生产业务 / 管理层',
+  { id: 'D1', grp: '安全', name: '服务器设备安全检测智能体', owner: '安全生产工程师', store: 'https://www.coze.cn/store/agent/7721687465610199090?bot_id=true',
+    duty: '只读检测服务器 CPU/内存/磁盘/负载安全状态，输出 L0-L4 告警',
+    input: 'SysMon 实时指标＋DataJson＋历史巡检', output: 'alarmLevel、alarmColor、issues、levelBasis、recommendedAction',
+    evidence: 'SysMon 实时指标、历史巡检记录', gate: false, notDo: '只读检测，不执行处置动作', soon: false,
+    inJSON: { cpu_pct: 91, mem_pct: 63, disk_pct: 48, load_1m: 5.2 },
+    outJSON: { alarmLevel: 'L3', alarmColor: '#E6A23C', issues: ['CPU 持续高位'], levelBasis: 'cpu_pct ≥ 90%', recommendedAction: '排查高负载进程', missing: [] },
+    audit: '0x——', caller: '安全生产工程师 / C' },
+
+  { id: 'X3', grp: '扩展', name: '案例复盘与生产优化智能体', owner: '生产业务 / 管理层', store: 'https://www.coze.cn/store/agent/7721214078127325203?bot_id=true',
     duty: '真实案例频次分析、根因假设、整改建议、知识库回写建议',
     input: '真实历史案例、时间范围、工位/产线、缺陷类型', output: 'findings、rootCauseHypotheses、improvementActions、kbWritebackSuggestions',
     evidence: '知识库、工单记录', gate: false, notDo: '不直接修改工艺参数', soon: false,
@@ -361,7 +373,7 @@ const AGENTS = [
     outJSON: { findings: ['划痕集中于 P-07 点位'], rootCauseHypotheses: ['夹具定位偏差'], improvementActions: ['增加定位销'], kbWritebackSuggestions: ['KB-2026-002'] },
     audit: '0x——', caller: '生产业务 / 管理层' },
 
-  { id: 'B1', grp: 'business', name: '质量诊断智能体', owner: '生产业务 / 质检',
+  { id: 'B1', grp: 'business', name: '质量诊断智能体', owner: '生产业务 / 质检', store: 'https://www.coze.cn/store/agent/7720618909934305290?bot_id=true',
     duty: '判断划痕缺陷风险等级和是否需人工复核',
     input: '缺陷类别＋图片编号', output: '风险等级、复核建议、证据引用',
     evidence: 'IMG-0231、缺陷类别“划痕”', gate: true, notDo: '不直接放行', soon: false, biz: true,
@@ -369,7 +381,7 @@ const AGENTS = [
     outJSON: { risk_level: '中', need_human: true, evidence: ['IMG-0231'] },
     audit: '0x7a3f…e41c', caller: '质检员 / A' },
 
-  { id: 'B2', grp: 'business', name: '可信溯源智能体', owner: '生产业务 / 上下游',
+  { id: 'B2', grp: 'business', name: '可信溯源智能体', owner: '生产业务 / 上下游', store: 'https://www.coze.cn/store/agent/7720633763726098459?bot_id=true',
     duty: '核验链上存证与跨链同步完整性',
     input: '块高＋交易哈希＋图片哈希＋跨链状态', output: '证据完整性结论',
     evidence: '私有链 #1287、0xTX20260001、WeCross synced', gate: false, notDo: '不生成处置', soon: false, biz: true,
@@ -377,7 +389,7 @@ const AGENTS = [
     outJSON: { integrity: '完整', anchor: 'height#1287', cross_verified: true },
     audit: '0x2c88…9b07', caller: '区块链工程师 / B' },
 
-  { id: 'B3', grp: 'business', name: '安全合规智能体', owner: '安全生产 / 业务',
+  { id: 'B3', grp: 'business', name: '安全合规智能体', owner: '安全生产 / 业务', store: 'https://www.coze.cn/store/agent/7720652167660437538?bot_id=true',
     duty: '判断是否触发安全整改或人工复核闸门',
     input: 'SmartLlama 结果＋历史案例＋缺陷风险', output: '合规结论、闸门建议',
     evidence: 'SmartLlama 合规报告、历史事故知识库', gate: true, notDo: '不自动整改', soon: false, biz: true,
@@ -385,7 +397,7 @@ const AGENTS = [
     outJSON: { conclusion: '触发人工复核闸门', gate: 'B4 执行前人工确认' },
     audit: '0x5d31…f2a9', caller: '安全生产工程师 / C' },
 
-  { id: 'B4', grp: 'business', name: '处置调度智能体', owner: '生产业务 / 调度',
+  { id: 'B4', grp: 'business', name: '处置调度智能体', owner: '生产业务 / 调度', store: 'https://www.coze.cn/store/agent/7720640377082429475?bot_id=true',
     duty: '生成工单、通知上下游、知识库回写建议',
     input: 'B1/B2/B3 输出＋小车点位', output: '工单号、处置建议、回写条目',
     evidence: '点位 P-07、工单 WO-2026-001', gate: true, notDo: '不跳过人工确认', soon: false, biz: true,
@@ -393,7 +405,7 @@ const AGENTS = [
     outJSON: { work_order: 'WO-2026-001', notify: ['质检组', '产线 A', '工艺组'], kb: 'KB-2026-001' },
     audit: '0x9e02…5c3d', caller: '生产业务 / 调度 · 人工确认' },
 
-  { id: 'C1', grp: '协同', name: '协同分析助手', owner: '生产业务 / 协同编排',
+  { id: 'C1', grp: '协同', name: '协同分析智能体', owner: '生产业务 / 协同编排', store: 'https://www.coze.cn/store/agent/7720638296703303699?bot_id=true',
     duty: '以同一 DefectEvent 串起质量/溯源/合规/调度，执行人工闸门',
     input: 'DefectEvent、质量/溯源/合规数据', output: '分析结果；人工审批通过后才生成调度结果',
     evidence: 'DefectEvent、B1-B3 结果', gate: true, notDo: '未获人工审批不生成调度结果', soon: false, orch: true,
@@ -2266,6 +2278,18 @@ pre.json {
 .coze-input:focus {
   border-color: #06b6d4;
   box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.15);
+}
+.store-row {
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.store-row a {
+  color: #0e7490;
+  text-decoration: none;
+  font-weight: 600;
+}
+.store-row a:hover {
+  text-decoration: underline;
 }
 .coze-tip {
   margin-top: 7px;
