@@ -30,8 +30,7 @@
           <span class="lg" data-r="C"><b>C</b>安全</span>
           <span class="lg" data-r="D"><b>D</b>集成</span>
         </div>
-        <button class="btn primary" :disabled="demo" @click="doDemo">{{ demo ? '● 演示中…' : '▶ 演示模式' }}</button>
-        <button class="btn go" @click="startFlow">启动协同分析</button>
+        <button class="btn primary" :disabled="demo" @click="doDemo">{{ demo ? '● 分析中…' : '启动协同分析' }}</button>
         <button class="btn" @click="reset(false)">重置</button>
       </div>
     </header>
@@ -216,7 +215,6 @@
         <div class="rfoot">
           <div class="gateBox">
             <div class="gateRow">
-              <button class="btn gate" :disabled="!gate || approved" @click="approve(false)">人工复核通过</button>
               <div class="audit" :class="audit.cls">
                 <span>审计回写</span>
                 <span class="v">{{ audit.text }}</span>
@@ -266,19 +264,15 @@
           <button class="close" @click="closeDetail">✕</button>
         </div>
         <div class="mbody qa-only">
-          <!-- Coze 商场跳转（接入包 jump_url） -->
-          <div class="store-row" v-if="detail.store">
-            <a :href="detail.store" target="_blank" rel="noopener">↗ 在 Coze 商场打开该智能体</a>
-          </div>
           <!-- 问答框（置顶，仅此保留） -->
           <div class="sec coze">
             <div class="coze-row">
-              <input
+              <textarea
                 class="coze-input"
                 v-model="coze.message"
-                placeholder="输入问题，自动检索相关项目代码作为上下文…"
-                @keyup.enter="callAgent(detail)"
-              />
+                placeholder="输入问题（可粘贴大段日志或代码），Enter 发送，Shift+Enter 换行…"
+                @keydown.enter.exact.prevent="callAgent(detail)"
+              ></textarea>
               <button class="btn primary" :disabled="coze.loading || detail.soon" @click="callAgent(detail)">
                 {{ coze.loading ? '调用中…' : '发送' }}
               </button>
@@ -287,7 +281,7 @@
               扣子 API 尚未配置（后端 coze.token / coze.bots 未填写），当前为静态演示。
             </div>
             <div class="coze-attached" v-if="coze.attached">已自动附带代码：{{ coze.attached }}</div>
-<div class="coze-reply" v-if="coze.reply">{{ coze.reply }}</div>
+            <div class="coze-reply" v-if="coze.reply">{{ coze.reply }}</div>
             <div class="coze-err" v-if="coze.error">{{ coze.error }}</div>
           </div>
         </div>
@@ -414,39 +408,35 @@ const AGENTS = [
     audit: '0x——', caller: '生产业务 / 管理层 · 人工确认' }
 ];
 
-// 协同消息流（协同链路上的 5 条消息）
+// 协同消息流（协同链路上的 4 条消息，调度完成后直接回写知识库）
 const MSGS = [
-  { from: '质量诊断智能体', to: '可信溯源智能体', concl: '风险等级“中”，建议人工复核',
-    ev: ['IMG-0231', '划痕'], nh: true, hash: '0x7a3f…e41c', cls: '' },
+  { from: '质量诊断智能体', to: '可信溯源智能体', concl: '风险等级“中”，划痕需重点关注',
+    ev: ['IMG-0231', '划痕'], nh: false, hash: '0x7a3f…e41c', cls: '' },
   { from: '可信溯源智能体', to: '安全合规智能体', concl: '证据完整，链上存证与跨链一致',
     ev: ['块高 #1287', '0xTX20260001', 'synced'], nh: false, hash: '0x2c88…9b07', cls: '' },
-  { from: '安全合规智能体', to: '处置调度智能体', concl: '触发人工复核闸门，整改建议已附带',
-    ev: ['SmartLlama 合规结果'], nh: true, hash: '0x5d31…f2a9', cls: 'gate' },
-  { from: '人工复核', to: '处置调度智能体', concl: '人工复核通过，工单已生成',
-    ev: ['复核人 A', 'WO-2026-001'], nh: false, hash: '0x4b17…8e2f', cls: 'ok' },
+  { from: '安全合规智能体', to: '处置调度智能体', concl: '合规结论已给出，整改建议已附带',
+    ev: ['SmartLlama 合规结果'], nh: false, hash: '0x5d31…f2a9', cls: '' },
   { from: '处置调度智能体', to: '知识库', concl: '生成工单 WO-2026-001，通知上下游，回写案例',
-    ev: ['P-07', 'WO-2026-001', 'KB-2026-001'], nh: true, hash: '0x9e02…5c3d', cls: 'ok' }
+    ev: ['P-07', 'WO-2026-001', 'KB-2026-001'], nh: false, hash: '0x9e02…5c3d', cls: 'ok' }
 ];
 
-const STATTEXT = { idle: '空闲', ready: '就绪', running: '运行中', done: '完成', pause: '待人工复核', soon: '即将上线' };
+const STATTEXT = { idle: '空闲', ready: '就绪', running: '运行中', done: '完成', pause: '已暂停', soon: '即将上线' };
 
 export default {
   name: 'AgentSquare',
   data() {
     return {
       agents: AGENTS,
-      segLabels: ['诊断', '溯源', '合规', '闸门', '调度', '回写'],
+      segLabels: ['诊断', '溯源', '合规', '调度', '回写'],
       status: {},
       hotId: '',
       step: 0,
       msgs: [],
-      gate: false,
-      approved: false,
       running: false,
       demo: false,
       timers: [],
       curStep: '待启动 · 空闲',
-      narr: { role: 'A', text: '点击「演示模式」自动播放协同流程，或点击「启动协同分析」手动推进。', tag: 'standby' },
+      narr: { role: 'A', text: '点击「启动协同分析」，多个智能体将自动跑完全流程。', tag: 'standby' },
       audit: { cls: 'wait', text: '待触发' },
       kb: [],
       cartPulse: false,
@@ -485,10 +475,10 @@ export default {
       return this.agents.filter(a => a.orch);
     },
     progressPercent() {
-      return Math.round(this.step / 6 * 100);
+      return Math.round(this.step / 5 * 100);
     },
     flowState() {
-      if (this.step >= 6) return 'closed-loop';
+      if (this.step >= 5) return 'closed-loop';
       if (this.step === 0) return 'idle';
       return 'step-' + this.step;
     },
@@ -543,10 +533,9 @@ export default {
     },
     flowLabel(id) {
       const st = this.status[id];
-      return { idle: 'IDLE', running: 'RUNNING', done: 'DONE', pause: 'PAUSED·GATE' }[st] || String(st).toUpperCase();
+      return { idle: 'IDLE', running: 'RUNNING', done: 'DONE', pause: 'PAUSED' }[st] || String(st).toUpperCase();
     },
     segClass(i) {
-      if (this.step === 4 && i === 3) return 'hold';
       return i < this.step ? 'on' : '';
     },
     pretty(obj) {
@@ -582,45 +571,7 @@ export default {
     },
 
     // ---------- 流程 ----------
-    startFlow() {
-      if (this.running || this.demo) return;
-      if (this.approved || this.step > 0) this.reset(true);
-      this.running = true;
-      this.msgs = [];
-      this.approved = false;
-      this.setProgress(1);
-      this.say('A', '围绕刚才上链的同一个划痕缺陷事件，启动多智能体协同。');
-      this.curStep = 'B1 质量诊断 · 运行中';
-      this.setStatus('B1', 'running');
-      this.focus('B1');
-
-      this.later(1500, () => {
-        this.setStatus('B1', 'done');
-        this.pushMsg(0);
-        this.setProgress(2);
-        this.curStep = 'B1 完成 · B2 可信溯源运行中';
-        this.setStatus('B2', 'running');
-        this.focus('B2');
-        this.later(1500, () => {
-          this.setStatus('B2', 'done');
-          this.pushMsg(1);
-          this.setProgress(3);
-          this.curStep = 'B2 完成 · B3 安全合规运行中';
-          this.setStatus('B3', 'running');
-          this.focus('B3');
-          this.later(1500, () => {
-            this.setStatus('B3', 'pause');
-            this.pushMsg(2);
-            this.setProgress(4);
-            this.curStep = '安全合规完成 · 人工闸门待复核';
-            this.gate = true;
-            this.hotId = '';
-            this.say('D', '流程停在人工闸门，这是人机协同，不是智能体自动放行。');
-          });
-        });
-      });
-    },
-
+    // 启动协同分析：B1 诊断 → B2 溯源 → B3 合规 → B4 调度 → 知识库回写，全程自动推进
     doDemo() {
       if (this.demo) return;
       this.clearTimers();
@@ -638,7 +589,7 @@ export default {
         this.setStatus('B1', 'done');
         this.pushMsg(0);
         this.setProgress(2);
-        this.say('A', '质量诊断完成，风险等级中，建议人工复核。');
+        this.say('A', '质量诊断完成，划痕风险等级中。');
         this.setStatus('B2', 'running');
         this.focus('B2');
         this.curStep = '2s · B1 完成 → B2 可信溯源运行';
@@ -653,32 +604,38 @@ export default {
           this.curStep = '5s · B2 完成 → B3 安全合规运行';
 
           this.later(3000, () => {
-            this.setStatus('B3', 'pause');
+            this.setStatus('B3', 'done');
             this.pushMsg(2);
             this.setProgress(4);
-            this.gate = true;
-            this.say('D', '流程停在人工闸门，这是人机协同，不是智能体自动放行。');
-            this.curStep = '8s · B3 完成 → 暂停于人工闸门';
+            this.cartPulse = true;
+            this.say('C', '小车到达划痕区点位 ' + this.ctx.cart_position + ' 已入库，作为处置调度的物理上下文。');
+            this.setStatus('B4', 'running');
+            this.focus('B4');
+            this.curStep = '8s · B3 完成 → B4 处置调度运行';
 
             this.later(3000, () => {
-              this.cartPulse = true;
-              this.say('C', '小车到达划痕区点位已入库，作为处置调度的物理上下文。');
-              this.curStep = '11s · C 展示小车点位 ' + this.ctx.cart_position + ' 已入库';
+              this.setStatus('B4', 'done');
+              this.running = false;
+              this.pushMsg(3);
+              this.audit = { cls: 'run', text: '写回中…' };
+              this.say('D', '处置调度智能体生成工单 WO-2026-001，已通知上下游。');
+              this.curStep = '11s · B4 完成 → 知识库回写';
 
-              this.later(3000, () => {
-                this.say('A', '人工确认后，处置调度智能体生成工单 WO-2026-001 并通知上下游。');
-                this.curStep = '14s · A 点击「人工复核通过」';
-                this.approve(true);
+              this.later(2000, () => {
+                this.audit = { cls: 'done', text: '已回写 ✓ 0xBK-2026-001' };
+                this.kb = [{
+                  id: 'KB-2026-001',
+                  title: '划痕缺陷处置案例',
+                  source: '来源 ' + this.ctx.event_id + ' · 工单 WO-2026-001'
+                }];
+                this.setProgress(5);
+                this.say('D', '结果回写本地知识库，形成新的划痕缺陷处置案例，反哺后续智能体。');
+                this.curStep = '13s · 知识库回写 · 协同闭环完成';
 
-                this.later(3000, () => {
-                  this.say('D', '结果回写本地知识库，形成新的划痕缺陷处置案例，反哺后续智能体。');
-                  this.curStep = '17s · 知识库回写 · 协同闭环完成';
-
-                  this.later(3000, () => {
-                    this.demo = false;
-                    this.curStep = '协同闭环完成 · ' + this.ctx.event_id;
-                    this.narr = { role: this.narr.role, text: this.narr.text, tag: 'closed-loop' };
-                  });
+                this.later(2000, () => {
+                  this.demo = false;
+                  this.curStep = '协同闭环完成 · ' + this.ctx.event_id;
+                  this.narr = { role: this.narr.role, text: this.narr.text, tag: 'closed-loop' };
                 });
               });
             });
@@ -687,41 +644,10 @@ export default {
       });
     },
 
-    approve(fromDemo) {
-      if (!this.gate || this.approved) return;
-      this.gate = false;
-      this.approved = true;
-      this.setStatus('B3', 'done');
-      this.setProgress(5);
-      this.audit = { cls: 'run', text: '写回中…' };
-      if (!fromDemo) this.say('A', '人工确认通过，处置调度智能体已获得执行许可。');
-      this.curStep = 'B4 处置调度 · 人工放行后运行';
-      this.setStatus('B4', 'running');
-      this.focus('B4');
-
-      this.later(1500, () => {
-        this.setStatus('B4', 'done');
-        this.running = false;
-        this.pushMsg(3);
-        this.later(700, () => this.pushMsg(4));
-        this.audit = { cls: 'done', text: '已回写 ✓ 0xBK-2026-001' };
-        this.kb = [{
-          id: 'KB-2026-001',
-          title: '划痕缺陷处置案例',
-          source: '来源 ' + this.ctx.event_id + ' · 工单 WO-2026-001 · 闸门 人工通过'
-        }];
-        this.setProgress(6);
-        this.curStep = '协同闭环完成 · ' + this.ctx.event_id;
-        if (!fromDemo) this.say('D', '结果回写本地知识库，形成新的划痕缺陷处置案例，反哺后续智能体。');
-      });
-    },
-
     reset(silent) {
       this.clearTimers();
       this.running = false;
       this.demo = false;
-      this.approved = false;
-      this.gate = false;
       this.msgs = [];
       this.kb = [];
       this.hotId = '';
@@ -2122,12 +2048,13 @@ export default {
   backdrop-filter: blur(4px);
   display: grid;
   place-items: center;
-  padding: 30px;
+  padding: 24px;
 }
 .modal {
-  width: min(1100px, 94vw);
-  height: 88vh;
-  max-height: 88vh;
+  /* 红框比例：约占视口宽 42%、高 70%，居中偏上 */
+  width: clamp(560px, 42vw, 1040px);
+  height: 70vh;
+  max-height: 70vh;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -2194,15 +2121,21 @@ export default {
   flex-direction: column;
   gap: 12px;
 }
-/* 问答弹窗：仅保留问答框，置顶并充满、放大 */
+/* 问答弹窗：竖长一块，输入区与回复区上下分掉剩余高度 */
 .mhead2 { flex-shrink: 0; }
-.qa-only { flex: 1; min-height: 0; overflow-y: auto; }
-.qa-only .sec.coze { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 18px; }
-.qa-only .coze-row { gap: 12px; flex-shrink: 0; }
-.qa-only .coze-input { height: 54px; font-size: 16px; padding: 0 16px; }
-.qa-only .coze-row .btn.primary { height: 54px; font-size: 16px; padding: 0 24px; }
-.qa-only .coze-tip, .qa-only .coze-attached, .qa-only .coze-err { font-size: 14px; }
-.qa-only .coze-reply { flex: 1; min-height: 360px; overflow-y: auto; font-size: 15px; padding: 16px 18px; }
+.qa-only { flex: 1; min-height: 0; overflow: hidden; }
+.qa-only .sec.coze { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 14px; }
+.qa-only .coze-row { flex: 1; min-height: 0; gap: 10px; align-items: stretch; }
+/* 输入区是多行文本域：直接撑到弹窗底部，有回复时与回复区上下平分 */
+.qa-only .coze-input { flex: 1; height: auto; min-height: 140px; max-height: none; font-size: 14.5px; padding: 10px 14px; line-height: 1.65; resize: vertical; }
+.qa-only .coze-row .btn.primary { height: 42px; font-size: 14.5px; padding: 0 18px; flex: none; align-self: flex-end; }
+.qa-only .coze-tip, .qa-only .coze-attached, .qa-only .coze-err { flex: none; font-size: 13px; margin: 0; }
+/* 回复区吃掉剩下的空间，内容长就在框内滚 */
+.qa-only .coze-reply { flex: 1; min-height: 0; margin-top: 0; overflow-y: auto; font-size: 14.5px; padding: 13px 15px; }
+@media (max-width: 900px) {
+  .modal { width: min(92vw, 620px); height: 78vh; max-height: 78vh; }
+  .qa-only .coze-input { height: 22vh; }
+}
 .sec .sl {
   font-size: 12.5px;
   color: var(--t3);
@@ -2278,18 +2211,6 @@ pre.json {
 .coze-input:focus {
   border-color: #06b6d4;
   box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.15);
-}
-.store-row {
-  margin-bottom: 8px;
-  font-size: 13px;
-}
-.store-row a {
-  color: #0e7490;
-  text-decoration: none;
-  font-weight: 600;
-}
-.store-row a:hover {
-  text-decoration: underline;
 }
 .coze-tip {
   margin-top: 7px;

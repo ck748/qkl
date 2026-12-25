@@ -1,0 +1,13 @@
+{
+  "name": "lan-chat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "局域网实时文字对话（Node + ws，零构建）",
+  "main": "chat-server.js",
+  "scripts": {
+    "start": "node chat-server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

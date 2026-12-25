@@ -132,7 +132,7 @@ export default {
       // 第三个参数 false：只设置绘图缓冲，不设置 canvas 的 style，避免 canvas 撑开容器
       renderer.setSize(width, height, false);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
-      // 关闭色调映射：橙色按材质原色输出，避免 ACES 把官方橙压淡
+      // 关闭色调映射：灰白机身按材质原色输出，避免 ACES 把外壳颜色压灰
       renderer.toneMapping = THREE.NoToneMapping;
       el.appendChild(renderer.domElement);
       this._lastW = width;
@@ -207,40 +207,62 @@ export default {
       this.ready = true;
     },
 
-    // 关节端盖贴图：深色圆面 + 细圆环（不带任何品牌字样）
+    // 关节端盖贴图：浅灰圆面 + 散热筋 + 螺钉（对齐现场 i5 实物的灰白外壳）
     makeCapTexture() {
       const size = 256;
       const c = document.createElement('canvas');
       c.width = size;
       c.height = size;
       const g = c.getContext('2d');
-      g.fillStyle = '#1b1d21';
+      g.fillStyle = '#c3c8d0';
       g.fillRect(0, 0, size, size);
-      g.strokeStyle = '#3a3d44';
+      // 端盖表面的平行散热筋，只在圆内绘制
+      g.strokeStyle = '#adb3bc';
+      g.lineWidth = 3;
+      const ccx = size / 2;
+      const ccy = size / 2;
+      const rr = size * 0.4;
+      for (let y = ccy - rr; y <= ccy + rr; y += 14) {
+        const dx = Math.sqrt(Math.max(0, rr * rr - (y - ccy) * (y - ccy)));
+        g.beginPath();
+        g.moveTo(ccx - dx, y);
+        g.lineTo(ccx + dx, y);
+        g.stroke();
+      }
+      g.strokeStyle = '#9aa1ab';
       g.lineWidth = 6;
       g.beginPath();
       g.arc(size / 2, size / 2, size * 0.43, 0, Math.PI * 2);
       g.stroke();
+      // 四颗内六角螺钉
+      g.fillStyle = '#8b929c';
+      [[0.5, 0.16], [0.84, 0.5], [0.5, 0.84], [0.16, 0.5]].forEach(p => {
+        g.beginPath();
+        g.arc(size * p[0], size * p[1], size * 0.035, 0, Math.PI * 2);
+        g.stroke();
+        g.fill();
+      });
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     },
 
-    // 程序化搭建 AUBO-i5 官方外观：橙色机身 + 黑色关节端盖 + 银色末端法兰
+    // 程序化搭建 AUBO-i5 外观：灰白机身 + 浅灰关节端盖 + 淡银装饰环 + 黑色走线束 + 银色末端法兰
     buildRobot(scene) {
-      const orange = new THREE.MeshStandardMaterial({ color: 0xf26a1b, metalness: 0.15, roughness: 0.45 });
+      const body = new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.08, roughness: 0.55 });
       const black = new THREE.MeshStandardMaterial({ color: 0x1b1d21, metalness: 0.35, roughness: 0.5 });
       const silver = new THREE.MeshStandardMaterial({ color: 0xc5cad3, metalness: 0.85, roughness: 0.28 });
+      const band = new THREE.MeshStandardMaterial({ color: 0xe3e7ee, metalness: 0.55, roughness: 0.3 });
       const capFace = new THREE.MeshStandardMaterial({ map: this.makeCapTexture(), metalness: 0.2, roughness: 0.55 });
 
       const mesh = (geo, mat) => new THREE.Mesh(geo, mat);
 
-      // 关节模块：沿 Z 轴的橙色圆柱 + 两端黑色端盖
+      // 关节模块：沿 Z 轴的灰白圆柱 + 两端黑色端盖
       const jointModule = (radius, length) => {
         const g = new THREE.Group();
-        const body = mesh(new THREE.CylinderGeometry(radius, radius, length, 48), orange);
-        body.rotation.x = Math.PI / 2;
-        g.add(body);
+        const shell = mesh(new THREE.CylinderGeometry(radius, radius, length, 48), body);
+        shell.rotation.x = Math.PI / 2;
+        g.add(shell);
 
         const capT = 0.016;
         const capGeo = new THREE.CylinderGeometry(radius * 1.02, radius * 1.02, capT, 48);
@@ -259,11 +281,17 @@ export default {
         return g;
       };
 
-      // 臂管：沿局部 Y 方向的胶囊体，圆头藏进两端关节壳体
+      // 臂管：沿局部 Y 方向的灰白胶囊体 + 根部淡银装饰环，圆头藏进两端关节壳体
       const arm = (radius, length) => {
-        const m = mesh(new THREE.CapsuleGeometry(radius, length, 12, 32), orange);
+        const holder = new THREE.Group();
+        const m = mesh(new THREE.CapsuleGeometry(radius, length, 12, 32), body);
         m.position.y = length / 2;
-        return m;
+        holder.add(m);
+        const ring = mesh(new THREE.TorusGeometry(radius * 1.02, radius * 0.08, 12, 40), band);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = length * 0.16;
+        holder.add(ring);
+        return holder;
       };
 
       const root = new THREE.Group();
@@ -283,7 +311,7 @@ export default {
       const collar = mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.012, 48), black);
       collar.position.y = 0.006;
       j1.add(collar);
-      const waist = mesh(new THREE.CylinderGeometry(0.076, 0.078, 0.062, 48), orange);
+      const waist = mesh(new THREE.CylinderGeometry(0.076, 0.078, 0.062, 48), body);
       waist.position.y = 0.043;
       j1.add(waist);
 
@@ -305,7 +333,7 @@ export default {
       const j4 = new THREE.Group();
       j4.position.y = A3 - 0.06;
       j3.add(j4);
-      const wrist1 = mesh(new THREE.CylinderGeometry(0.048, 0.05, 0.1, 40), orange);
+      const wrist1 = mesh(new THREE.CylinderGeometry(0.048, 0.05, 0.1, 40), body);
       wrist1.position.y = 0.03;
       j4.add(wrist1);
       const wrist1Cap = mesh(new THREE.CylinderGeometry(0.051, 0.051, 0.014, 40), black);
@@ -733,7 +761,7 @@ export default {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-/* 引线：浅色场景下改用深灰，在白色背景与橙色机身上都看得清；
+/* 引线：浅色场景下改用深灰，在白色背景与灰白机身上都看得清；
    关节标记用空心圆环——模型自带黑色圆端盖，实心点容易和它们混在一起 */
 .aubo-twin .leader-layer line {
   stroke: #334155;

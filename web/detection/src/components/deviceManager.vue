@@ -148,12 +148,12 @@
             <div class="overview-header-bar">
               <div class="overview-title-text">设备运行总览</div>
               <div class="overview-health-tag">
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" :stroke="serverHealthColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="13" r="7"></circle>
                   <line x1="12" y1="2" x2="12" y2="6"></line>
-                  <circle cx="12" cy="2" r="1.2" fill="#059669"></circle>
+                  <circle cx="12" cy="2" r="1.2" :fill="serverHealthColor"></circle>
                 </svg>
-                <span>设备健康度</span>
+                <span>设备健康度 {{ serverHealthText }}</span>
               </div>
             </div>
 
@@ -197,15 +197,15 @@
                       <circle cx="50" cy="50" r="42" stroke="#e2e8f0" stroke-width="7.5" fill="transparent"></circle>
                       <circle
                         cx="50" cy="50" r="42"
-                        stroke="#059669" stroke-width="7.5" fill="transparent"
+                        :stroke="serverHealthColor" stroke-width="7.5" fill="transparent"
                         stroke-dasharray="264"
-                        :stroke-dashoffset="264 - (264 * 0.95)"
+                        :stroke-dashoffset="264 - (264 * serverHealthScore / 100)"
                         stroke-linecap="round"
                         transform="rotate(-90 50 50)"
                       ></circle>
                     </svg>
                     <div class="ring-content">
-                      <span class="ring-score font-mono">95</span>
+                      <span class="ring-score font-mono">{{ serverHealthScore }}</span>
                       <span class="ring-label">健康度</span>
                     </div>
                   </div>
@@ -1081,6 +1081,29 @@ export default {
     };
   },
   computed: {
+    // 服务器健康度：以磁盘使用率为主要扣分项，占用越高健康度越低（磁盘 0%→满分，100%→约 40 分），
+    // CPU 超 70%、内存超 80% 的溢出部分再按小幅比例扣分，最终限定在 20~99。
+    serverHealthScore() {
+      const disk = Number(this.serverMonitor.diskUsage) || 0;
+      const cpu = Number(this.serverMonitor.cpuUsage) || 0;
+      const mem = Number(this.serverMonitor.memUsage) || 0;
+      let score = 100 - disk * 0.6;
+      if (cpu > 70) score -= (cpu - 70) * 0.2;
+      if (mem > 80) score -= (mem - 80) * 0.2;
+      return Math.max(20, Math.min(99, Math.round(score)));
+    },
+    serverHealthColor() {
+      const s = this.serverHealthScore;
+      if (s >= 85) return '#059669';
+      if (s >= 65) return '#d97706';
+      return '#dc2626';
+    },
+    serverHealthText() {
+      const s = this.serverHealthScore;
+      if (s >= 85) return '良好';
+      if (s >= 65) return '预警';
+      return '风险';
+    },
     onlineCount() {
       return this.devices.filter(d => d.online === true).length;
     },

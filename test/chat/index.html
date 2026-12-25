@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>局域网实时对话</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M14 20h36v22H30l-10 8v-8h-6z' fill='white'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --sub: #475569;
+    --muted: #94a3b8;
+    --accent: #2563eb;
+    --accent-dark: #1d4ed8;
+    --ok: #059669;
+    --warn: #d97706;
+    --danger: #dc2626;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px rgba(15, 23, 42, .06);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+      "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  /* ============ 进入页 ============ */
+  .gate {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background:
+      radial-gradient(900px 520px at 12% 8%, #e0e9ff 0%, rgba(224, 233, 255, 0) 60%),
+      radial-gradient(760px 520px at 92% 92%, #d9f2ea 0%, rgba(217, 242, 234, 0) 62%),
+      var(--bg);
+    z-index: 50;
+  }
+  .gate[hidden] { display: none; }
+  .gate-card {
+    width: min(420px, 100%);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+    padding: 32px 30px 28px;
+    animation: pop .34s cubic-bezier(.2, .9, .3, 1.2);
+  }
+  @keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+  .gate-logo {
+    width: 52px; height: 52px; border-radius: 16px;
+    background: linear-gradient(135deg, var(--accent), #7c3aed);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 24px; margin-bottom: 18px;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, .28);
+  }
+  .gate h1 { margin: 0 0 6px; font-size: 21px; letter-spacing: .3px; }
+  .gate p { margin: 0 0 22px; color: var(--sub); line-height: 1.7; font-size: 13px; }
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .field label { color: var(--sub); font-size: 12px; font-weight: 600; letter-spacing: .4px; }
+  .field input {
+    height: 48px;
+    padding: 0 15px;
+    font-size: 15px;
+    color: var(--text);
+    background: #f8fafc;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    outline: none;
+    transition: border-color .18s, box-shadow .18s, background .18s;
+  }
+  .field input:focus {
+    background: #fff;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, .12);
+  }
+  .gate-btn {
+    margin-top: 20px;
+    width: 100%;
+    height: 48px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    border: 0;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform .12s, box-shadow .18s, filter .18s;
+    box-shadow: 0 8px 18px rgba(37, 99, 235, .26);
+  }
+  .gate-btn:hover { filter: brightness(1.05); }
+  .gate-btn:active { transform: translateY(1px); }
+  .gate-hint {
+    margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border);
+    color: var(--muted); font-size: 12px; line-height: 1.7;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .gate-hint code {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    color: var(--sub); background: #f1f5f9; border-radius: 6px; padding: 2px 7px; font-size: 11.5px;
+    word-break: break-all;
+  }
+
+  /* ============ 主布局 ============ */
+  .app {
+    height: 100%;
+    display: grid;
+    grid-template-columns: 268px 1fr;
+    gap: 14px;
+    padding: 14px;
+    max-width: 1500px;
+    margin: 0 auto;
+  }
+
+  /* ---- 侧栏 ---- */
+  .side {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .side-head {
+    padding: 16px 16px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .side-head .mark {
+    width: 34px; height: 34px; border-radius: 11px; flex: none;
+    background: linear-gradient(135deg, var(--accent), #7c3aed);
+    color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px;
+  }
+  .side-head .tt { font-weight: 700; font-size: 14.5px; }
+  .side-head .st { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+
+  .sec-title {
+    padding: 14px 16px 8px;
+    font-size: 11.5px; font-weight: 700; letter-spacing: .8px;
+    color: var(--muted); text-transform: uppercase;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .sec-title b { color: var(--accent); font-weight: 700; }
+
+  .members { flex: 1; overflow-y: auto; padding: 0 10px 10px; }
+  .m-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 8px; border-radius: 10px;
+    transition: background .16s;
+  }
+  .m-row:hover { background: #f8fafc; }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 13px; font-weight: 600;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55);
+  }
+  .m-name { font-size: 13.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-tag { margin-left: auto; font-size: 11px; color: var(--muted); flex: none; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; box-shadow: 0 0 0 3px rgba(5, 150, 105, .14); }
+  .empty-people { padding: 18px 12px; color: var(--muted); font-size: 12.5px; text-align: center; line-height: 1.8; }
+
+  .side-foot { border-top: 1px solid var(--border); padding: 12px 14px 14px; }
+  .share-row { display: flex; align-items: center; gap: 8px; }
+  .share-url {
+    flex: 1; min-width: 0;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 11.5px; color: var(--sub);
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .mini-btn {
+    height: 30px; padding: 0 11px; font-size: 12px; font-weight: 600;
+    color: var(--accent); background: #eff6ff;
+    border: 1px solid #dbeafe; border-radius: 8px; cursor: pointer;
+    transition: background .16s, transform .12s;
+    flex: none;
+  }
+  .mini-btn:hover { background: #dbeafe; }
+  .mini-btn:active { transform: translateY(1px); }
+  .tips { margin-top: 12px; color: var(--muted); font-size: 11.5px; line-height: 1.85; }
+  .tips kbd {
+    font-family: inherit; font-size: 11px; color: var(--sub);
+    background: #f1f5f9; border: 1px solid var(--border-strong); border-bottom-width: 2px;
+    border-radius: 5px; padding: 1px 5px;
+  }
+
+  /* ---- 聊天区 ---- */
+  .main {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: flex; flex-direction: column; overflow: hidden; min-width: 0;
+  }
+  .chat-head {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .chat-head h2 { margin: 0; font-size: 15.5px; font-weight: 700; letter-spacing: .2px; }
+  .chat-head .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .pill {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
+    height: 28px; padding: 0 12px; border-radius: 999px;
+    font-size: 12px; font-weight: 600;
+    background: #ecfdf5; color: var(--ok); border: 1px solid #a7f3d0;
+  }
+  .pill.off { background: #fef2f2; color: var(--danger); border-color: #fecaca; }
+  .pill.off .led { background: var(--danger); box-shadow: 0 0 0 3px rgba(220, 38, 38, .14); }
+  .pill.wait { background: #fffbeb; color: var(--warn); border-color: #fde68a; }
+  .pill.wait .led { background: var(--warn); box-shadow: 0 0 0 3px rgba(217, 119, 6, .14); }
+  .led { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(5, 150, 105, .14); }
+  .ghost-btn {
+    height: 28px; padding: 0 12px; font-size: 12px; font-weight: 600;
+    color: var(--sub); background: #fff; border: 1px solid var(--border-strong);
+    border-radius: 999px; cursor: pointer; transition: background .16s, color .16s;
+  }
+  .ghost-btn:hover { background: #f1f5f9; color: var(--text); }
+
+  .msgs {
+    flex: 1; overflow-y: auto; padding: 18px 20px 6px;
+    scroll-behavior: smooth;
+    background:
+      linear-gradient(180deg, rgba(248, 250, 252, .9), rgba(255, 255, 255, 0) 120px);
+  }
+  .msgs::-webkit-scrollbar, .members::-webkit-scrollbar { width: 9px; }
+  .msgs::-webkit-scrollbar-thumb, .members::-webkit-scrollbar-thumb {
+    background: #dbe3ec; border-radius: 999px; border: 2px solid transparent; background-clip: padding-box;
+  }
+  .msgs::-webkit-scrollbar-thumb:hover { background: #c4cfdd; background-clip: padding-box; }
+
+  .dayline { display: flex; align-items: center; gap: 12px; margin: 12px 0 16px; color: var(--muted); font-size: 11.5px; }
+  .dayline::before, .dayline::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .sys { text-align: center; margin: 8px 0; }
+  .sys span {
+    display: inline-block; font-size: 11.5px; color: var(--muted);
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 999px; padding: 3px 12px;
+  }
+
+  .row { display: flex; gap: 10px; margin-bottom: 14px; align-items: flex-start; animation: rise .24s ease; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  .row.me { flex-direction: row-reverse; }
+  .row .avatar { margin-top: 2px; }
+  .row.tight { margin-bottom: 6px; }
+  .row.tight .avatar { visibility: hidden; }
+
+  .bubble-wrap { min-width: 0; max-width: min(74%, 720px); display: flex; flex-direction: column; }
+  .row.me .bubble-wrap { align-items: flex-end; }
+  .who { font-size: 11.5px; color: var(--muted); margin: 0 3px 5px; display: flex; gap: 8px; align-items: center; }
+  .row.me .who { flex-direction: row-reverse; }
+  .who b { color: var(--sub); font-weight: 600; }
+  .bubble {
+    position: relative;
+    padding: 10px 13px;
+    border-radius: 14px;
+    line-height: 1.72;
+    font-size: 14px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    box-shadow: 0 1px 1px rgba(15, 23, 42, .03);
+  }
+  .row.other .bubble { border-top-left-radius: 5px; }
+  .row.me .bubble {
+    border-top-right-radius: 5px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, .22);
+  }
+  .row.tight.other .bubble { border-top-left-radius: 14px; }
+  .row.tight.me .bubble { border-top-right-radius: 14px; }
+  .stamp { font-size: 10.5px; color: var(--muted); margin: 4px 4px 0; opacity: 0; transition: opacity .16s; }
+  .row:hover .stamp { opacity: 1; }
+  .row.me .stamp { text-align: right; }
+
+  .hello {
+    text-align: center; padding: 46px 22px; color: var(--muted);
+  }
+  .hello .big { font-size: 34px; margin-bottom: 12px; }
+  .hello h3 { margin: 0 0 8px; color: var(--sub); font-size: 15px; font-weight: 700; }
+  .hello p { margin: 0; font-size: 12.5px; line-height: 1.9; }
+
+  .typing-bar {
+    height: 20px; padding: 0 22px; font-size: 12px; color: var(--muted);
+    display: flex; align-items: center; gap: 7px;
+  }
+  .typing-bar i { width: 4px; height: 4px; border-radius: 50%; background: var(--muted); display: inline-block; animation: blink 1.2s infinite; }
+  .typing-bar i:nth-child(2) { animation-delay: .2s; }
+  .typing-bar i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 60%, 100% { opacity: .25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-2px); } }
+
+  /* ---- 输入区 ---- */
+  .composer { border-top: 1px solid var(--border); padding: 12px 18px 16px; }
+  .input-shell {
+    display: flex; align-items: flex-end; gap: 12px;
+    background: #f8fafc; border: 1px solid var(--border-strong); border-radius: 14px;
+    padding: 8px 8px 8px 14px;
+    transition: border-color .18s, box-shadow .18s, background .18s;
+  }
+  .input-shell:focus-within { background: #fff; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(37, 99, 235, .1); }
+  textarea#input {
+    flex: 1; min-width: 0;
+    border: 0; outline: none; resize: none; background: transparent;
+    font-family: inherit; font-size: 14.5px; line-height: 1.7; color: var(--text);
+    max-height: 210px; padding: 6px 0;
+  }
+  textarea#input::placeholder { color: var(--muted); }
+  .send-btn {
+    height: 40px; min-width: 86px; padding: 0 16px;
+    font-size: 14px; font-weight: 600; color: #fff;
+    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    border: 0; border-radius: 11px; cursor: pointer; flex: none;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: transform .12s, filter .18s, opacity .18s;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, .24);
+  }
+  .send-btn:hover { filter: brightness(1.06); }
+  .send-btn:active { transform: translateY(1px); }
+  .send-btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+  .meta { display: flex; align-items: center; gap: 14px; margin-top: 8px; padding: 0 4px; font-size: 11.5px; color: var(--muted); }
+  .meta .count { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .meta .count.over { color: var(--danger); }
+  .linklike { color: var(--accent); cursor: pointer; font-weight: 600; }
+
+  /* ============ 响应式 ============ */
+  @media (max-width: 980px) {
+    .app { grid-template-columns: 1fr; gap: 10px; padding: 10px; }
+    .side { order: 2; }
+    .members { max-height: 168px; }
+    .bubble-wrap { max-width: 82%; }
+  }
+  @media (max-width: 560px) {
+    body { font-size: 13.5px; }
+    .msgs { padding: 14px 12px 4px; }
+    .composer { padding: 10px 12px 14px; }
+    .bubble { font-size: 13.5px; }
+    .bubble-wrap { max-width: 86%; }
+    .chat-head { padding: 12px 14px; }
+    .chat-head h2 { font-size: 14.5px; }
+    .ghost-btn { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ 进入页 ============ -->
+<div class="gate" id="gate">
+  <div class="gate-card">
+    <div class="gate-logo">💬</div>
+    <h1>局域网实时文字对话</h1>
+    <p>同一个局域网内的电脑、手机打开本页即可互发消息，文字实时到达，无需联网、无需账号。</p>
+    <div class="field">
+      <label for="nick">你的昵称</label>
+      <input id="nick" maxlength="16" placeholder="例如：小周一线" autocomplete="off" />
+    </div>
+    <button class="gate-btn" id="enterBtn">进入对话</button>
+    <div class="gate-hint">
+      <span>当前服务地址</span>
+      <code id="gateAddr">—</code>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 主界面 ============ -->
+<div class="app">
+  <aside class="side">
+    <div class="side-head">
+      <div class="mark">🛰️</div>
+      <div>
+        <div class="tt">协同对话</div>
+        <div class="st">局域网 · WebSocket</div>
+      </div>
+    </div>
+
+    <div class="sec-title">在线成员 <b id="onlineCount">0</b></div>
+    <div class="members" id="members">
+      <div class="empty-people">正在连接服务…</div>
+    </div>
+
+    <div class="side-foot">
+      <div class="share-row">
+        <div class="share-url" id="shareUrl" title="把同一个地址发给同事">—</div>
+        <button class="mini-btn" id="copyBtn">复制</button>
+      </div>
+      <div class="tips">
+        <kbd>Enter</kbd> 发送 · <kbd>Shift</kbd>+<kbd>Enter</kbd> 换行<br />
+        同事在浏览器输入左侧同一地址即可加入。
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="chat-head">
+      <div>
+        <h2>缺陷检测 · 协作频道</h2>
+        <div class="sub" id="headSub">消息只保存在各人屏幕上，刷新即清空</div>
+      </div>
+      <span class="pill wait" id="statusPill"><span class="led"></span><span id="statusText">连接中…</span></span>
+      <button class="ghost-btn" id="clearBtn">清空屏幕</button>
+    </header>
+
+    <div class="msgs" id="msgs">
+      <div class="hello" id="hello">
+        <div class="big">🚀</div>
+        <h3>对话从这里开始</h3>
+        <p>发送第一条消息，局域网内其他人会立即收到。<br />想让两人单独聊，把地址发给对方就行。</p>
+      </div>
+    </div>
+
+    <div class="typing-bar" id="typingBar"></div>
+
+    <div class="composer">
+      <div class="input-shell">
+        <textarea id="input" rows="1" placeholder="输入消息…"></textarea>
+        <button class="send-btn" id="sendBtn">发送 ➤</button>
+      </div>
+      <div class="meta">
+        <span id="meLabel">未加入</span>
+        <span class="count"><span id="charCount">0</span> / 2000</span>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  var MAX = 2000;
+  var els = {
+    gate: document.getElementById('gate'),
+    nick: document.getElementById('nick'),
+    enter: document.getElementById('enterBtn'),
+    gateAddr: document.getElementById('gateAddr'),
+    shareUrl: document.getElementById('shareUrl'),
+    copy: document.getElementById('copyBtn'),
+    msgs: document.getElementById('msgs'),
+    hello: document.getElementById('hello'),
+    members: document.getElementById('members'),
+    onlineCount: document.getElementById('onlineCount'),
+    statusPill: document.getElementById('statusPill'),
+    statusText: document.getElementById('statusText'),
+    typingBar: document.getElementById('typingBar'),
+    input: document.getElementById('input'),
+    send: document.getElementById('sendBtn'),
+    clear: document.getElementById('clearBtn'),
+    meLabel: document.getElementById('meLabel'),
+    charCount: document.getElementById('charCount'),
+    headSub: document.getElementById('headSub'),
+  };
+
+  var ws = null;
+  var me = { id: '', name: localStorage.getItem('lanChatNick') || '', color: '#2563eb' };
+  var members = [];
+  var joined = false;
+  var retry = 0;
+  var lastTypingSent = 0;
+  var typingPeers = {}; // id -> { name, expire }
+  var lastMsg = null; // { id, ts } 用于气泡分组
+  var unread = 0;
+
+  var addr = location.origin;
+  els.gateAddr.textContent = addr;
+  els.shareUrl.textContent = addr;
+  if (me.name) els.nick.value = me.name;
+
+  // ---------------- 工具 ----------------
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function fmtTime(ts) {
+    var d = new Date(ts);
+    return pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function fmtDay(ts) {
+    var d = new Date(ts);
+    var today = new Date();
+    var yest = new Date(today.getTime() - 86400000);
+    var same = function (a, b) { return a.toDateString() === b.toDateString(); };
+    var body = (d.getMonth() + 1) + '月' + d.getDate() + '日';
+    if (same(d, today)) return '今天 ' + body;
+    if (same(d, yest)) return '昨天 ' + body;
+    return d.getFullYear() + '年' + body;
+  }
+  function initial(name) {
+    var s = String(name || '?').trim();
+    return s ? s.slice(0, 1).toUpperCase() : '?';
+  }
+  function atBottom() {
+    return els.msgs.scrollHeight - els.msgs.scrollTop - els.msgs.clientHeight < 90;
+  }
+  function scrollBottom(force) {
+    if (force || atBottom()) els.msgs.scrollTop = els.msgs.scrollHeight;
+  }
+  function setStatus(cls, text) {
+    els.statusPill.className = 'pill' + (cls ? ' ' + cls : '');
+    els.statusText.textContent = text;
+  }
+  function dropHello() {
+    if (els.hello && els.hello.parentNode) {
+      els.hello.parentNode.removeChild(els.hello);
+      els.hello = null;
+    }
+  }
+
+  // ---------------- 渲染 ----------------
+  var dayLineEl = null;
+
+  function ensureDay(ts) {
+    var key = new Date(ts).toDateString();
+    if (dayLineEl && dayLineEl.dataset.key === key) return;
+    dayLineEl = document.createElement('div');
+    dayLineEl.className = 'dayline';
+    dayLineEl.dataset.key = key;
+    dayLineEl.textContent = fmtDay(ts);
+    els.msgs.appendChild(dayLineEl);
+  }
+
+  function addSystem(text, ts) {
+    dropHello();
+    ensureDay(ts);
+    var box = document.createElement('div');
+    box.className = 'sys';
+    box.innerHTML = '<span>' + esc(text) + '</span>';
+    els.msgs.appendChild(box);
+    lastMsg = null;
+    scrollBottom();
+  }
+
+  function addChat(item, self) {
+    dropHello();
+    ensureDay(item.ts);
+    var sameSender = lastMsg && lastMsg.id === item.id && (item.ts - lastMsg.ts) < 60000;
+    var row = document.createElement('div');
+    row.className = 'row ' + (self ? 'me' : 'other') + (sameSender ? ' tight' : '');
+
+    var av = document.createElement('div');
+    av.className = 'avatar';
+    av.style.background = item.color || '#2563eb';
+    av.textContent = initial(item.name);
+    row.appendChild(av);
+
+    var wrap = document.createElement('div');
+    wrap.className = 'bubble-wrap';
+
+    if (!sameSender) {
+      var who = document.createElement('div');
+      who.className = 'who';
+      who.innerHTML = '<b>' + esc(item.name || '未命名') + '</b>' + (self ? '<span>你</span>' : '');
+      wrap.appendChild(who);
+    }
+
+    var bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = item.text;
+    wrap.appendChild(bubble);
+
+    var stamp = document.createElement('div');
+    stamp.className = 'stamp';
+    stamp.textContent = fmtTime(item.ts) + ' · 双击复制';
+    wrap.appendChild(stamp);
+
+    row.appendChild(wrap);
+    els.msgs.appendChild(row);
+    lastMsg = { id: item.id, ts: item.ts };
+    scrollBottom();
+  }
+
+  function renderMembers() {
+    els.onlineCount.textContent = members.length;
+    if (!members.length) {
+      els.members.innerHTML = '<div class="empty-people">还没有其他人加入</div>';
+      return;
+    }
+    var html = members.map(function (m) {
+      var isMe = m.id === me.id;
+      return '<div class="m-row">' +
+        '<div class="avatar" style="background:' + esc(m.color || '#94a3b8') + '">' + esc(initial(m.name)) + '</div>' +
+        '<div class="m-name">' + esc(m.name || '未命名') + '</div>' +
+        (isMe ? '<span class="dot" title="在线"></span>' : '<span class="m-tag">在线</span>') +
+        '</div>';
+    }).join('');
+    els.members.innerHTML = html;
+  }
+
+  function renderTyping() {
+    var nowTs = Date.now();
+    var names = [];
+    Object.keys(typingPeers).forEach(function (k) {
+      if (typingPeers[k].expire > nowTs) names.push(typingPeers[k].name);
+    });
+    if (!names.length) {
+      els.typingBar.innerHTML = '';
+      return;
+    }
+    var label = names.slice(0, 3).join('、') + (names.length > 3 ? ' 等' + names.length + ' 人' : '');
+    els.typingBar.innerHTML = esc(label) + ' 正在输入 <i></i><i></i><i></i>';
+  }
+
+  // ---------------- 连接 ----------------
+  function connect() {
+    setStatus('wait', '连接中…');
+    try {
+      ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+    } catch (e) {
+      setStatus('off', '连接失败');
+      return;
+    }
+
+    ws.onopen = function () {
+      retry = 0;
+      setStatus('', '已连接');
+    };
+
+    ws.onmessage = function (ev) {
+      var msg;
+      try { msg = JSON.parse(ev.data); } catch (e) { return; }
+      handle(msg);
+    };
+
+    ws.onclose = function () {
+      joined = false;
+      setStatus('off', '连接已断开');
+      retry = Math.min(retry + 1, 5);
+      els.typingBar.innerHTML = '';
+      setTimeout(function () {
+        setStatus('wait', '重连中…');
+        connect();
+      }, Math.min(1000 * retry, 6000));
+    };
+
+    ws.onerror = function () { /* onclose 会处理重连 */ };
+  }
+
+  function handle(msg) {
+    switch (msg.type) {
+      case 'welcome':
+        me.id = msg.you.id;
+        if (msg.you.color) me.color = msg.you.color;
+        if (joined || me.name) {
+          ws.send(JSON.stringify({ type: 'join', name: me.name }));
+        }
+        break;
+
+      case 'joined':
+        joined = true;
+        me.name = msg.you.name || me.name;
+        me.color = msg.you.color || me.color;
+        els.meLabel.textContent = '我以「' + me.name + '」身份在线';
+        setStatus('', '已连接');
+        els.input.focus();
+        break;
+
+      case 'members':
+        members = msg.members || [];
+        renderMembers();
+        break;
+
+      case 'system':
+        addSystem(msg.text, msg.ts);
+        bumpUnread();
+        break;
+
+      case 'chat':
+        addChat(msg, msg.id === me.id);
+        if (msg.id !== me.id) bumpUnread();
+        break;
+
+      case 'typing':
+        if (msg.id !== me.id && msg.name) {
+          typingPeers[msg.id] = { name: msg.name, expire: Date.now() + 3200 };
+          renderTyping();
+        }
+        break;
+    }
+  }
+
+  function bumpUnread() {
+    if (document.hidden) {
+      unread++;
+      document.title = '(' + unread + ') 局域网实时对话';
+    }
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) {
+      unread = 0;
+      document.title = '局域网实时对话';
+    }
+  });
+
+  setInterval(renderTyping, 1200);
+
+  // ---------------- 发送 ----------------
+  function sendChat() {
+    var text = els.input.value.trim();
+    if (!text) return;
+    if (!ws || ws.readyState !== 1) {
+      // 没连上时不清空输入框，保留内容等重连后再发
+      setStatus('off', '未连接 · 重连后按 Enter 再发');
+      els.input.focus();
+      return;
+    }
+    if (text.length > MAX) text = text.slice(0, MAX);
+    ws.send(JSON.stringify({ type: 'chat', text: text }));
+    // 自己这条由服务端广播回来，保证多标签页也一致
+    els.input.value = '';
+    autosize();
+    updateCount();
+    els.input.focus();
+  }
+
+  function autosize() {
+    els.input.style.height = 'auto';
+    els.input.style.height = Math.min(els.input.scrollHeight, 210) + 'px';
+  }
+
+  function updateCount() {
+    var len = els.input.value.length;
+    els.charCount.textContent = len;
+    els.charCount.parentNode.classList.toggle('over', len > MAX);
+  }
+
+  els.input.addEventListener('input', function () {
+    autosize();
+    updateCount();
+    var nowTs = Date.now();
+    if (nowTs - lastTypingSent > 1500 && ws && ws.readyState === 1 && els.input.value.trim()) {
+      lastTypingSent = nowTs;
+      ws.send(JSON.stringify({ type: 'typing' }));
+    }
+  });
+
+  els.input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      sendChat();
+    }
+  });
+
+  els.send.addEventListener('click', sendChat);
+
+  els.clear.addEventListener('click', function () {
+    els.msgs.innerHTML = '';
+    dayLineEl = null;
+    lastMsg = null;
+    dropHello();
+    addSystem('已清空本地屏幕');
+  });
+
+  els.copy.addEventListener('click', function () {
+    var url = els.shareUrl.textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () {
+        els.copy.textContent = '已复制';
+        setTimeout(function () { els.copy.textContent = '复制'; }, 1400);
+      });
+    } else {
+      window.prompt('复制这个地址发给同事：', url);
+    }
+  });
+
+  // 双击气泡复制文字
+  els.msgs.addEventListener('dblclick', function (e) {
+    var b = e.target.closest ? e.target.closest('.bubble') : null;
+    if (!b || !navigator.clipboard) return;
+    navigator.clipboard.writeText(b.textContent).then(function () {
+      var old = b.nextSibling;
+      if (old) {
+        var prev = old.textContent;
+        old.textContent = '已复制 ✓';
+        setTimeout(function () { old.textContent = prev; }, 1200);
+      }
+    });
+  });
+
+  // ---------------- 进入 ----------------
+  function enter() {
+    var name = els.nick.value.trim();
+    if (!name) {
+      els.nick.focus();
+      els.nick.style.borderColor = '#dc2626';
+      setTimeout(function () { els.nick.style.borderColor = ''; }, 900);
+      return;
+    }
+    me.name = name.slice(0, 16);
+    localStorage.setItem('lanChatNick', me.name);
+    els.gate.hidden = true;
+    els.headSub.textContent = '以「' + me.name + '」加入 · 消息刷新即清空';
+    joined = true;
+    connect();
+    addSystem('你已加入对话 · 服务地址 ' + addr, Date.now());
+  }
+
+  els.enter.addEventListener('click', enter);
+  els.nick.addEventListener('keydown', function (e) { if (e.key === 'Enter') enter(); });
+
+  // 已有昵称时直接回车，少点一次
+  if (me.name) {
+    els.nick.value = me.name;
+    els.enter.textContent = '以「' + me.name + '」进入';
+  }
+  els.nick.focus();
+
+  window.addEventListener('online', function () { if (!ws || ws.readyState !== 1) connect(); });
+})();
+</script>
+</body>
+</html>
