@@ -61,7 +61,7 @@
 
         <el-table-column label="级别" width="84" align="center">
           <template slot-scope="{ row }">
-            <el-tag size="mini" :type="levelTagType(row.level)">{{ levelLabel(row.level) }}</el-tag>
+            <el-tag v-if="levelVisible" size="mini" :type="levelTagType(row.level)">{{ levelLabel(row.level) }}</el-tag>
           </template>
         </el-table-column>
 
@@ -256,6 +256,7 @@ export default {
       categoryFilter: '',
       page: 1,
       pageSize: 10,
+      levelVisible: false,
       detailVisible: false,
       current: null
     };
@@ -311,6 +312,7 @@ export default {
     handleRefresh() {
       this.alarms = buildAlarms();
       this.page = 1;
+      this.levelVisible = true;
       this.$message.success('告警列表已刷新');
     },
     openDetail(row) {

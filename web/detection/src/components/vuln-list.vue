@@ -73,7 +73,7 @@
                 ></span>命中 {{ s.row.hitCount }} / {{ s.row.total }} 类
               </span>
               <span v-else class="res safe">
-                <span class="status-dot dot-safe"></span>4 类均未发现
+                <span class="status-dot dot-safe"></span>{{ s.row.total }} 类均未发现
               </span>
               <span
                 v-if="s.row.maxLevel"

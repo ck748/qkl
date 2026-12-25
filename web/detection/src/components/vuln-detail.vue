@@ -16,11 +16,11 @@
       </div>
       <div class="head-right">
         <div v-if="rec.meta" class="meta-line">
-          solc {{ rec.meta.solc }} · {{ rec.meta.detectors }} 个检测器 · 命中 {{ rec.meta.results }} 处
+          solc {{ rec.meta.solc }} · {{ rec.meta.detectors }} 个检测器
         </div>
         <div>
           <span v-if="hitCount" class="res hit">命中 {{ hitCount }} / {{ (rec.vulns || []).length }} 类</span>
-          <span v-else class="res safe">4 类均未发现</span>
+          <span v-else class="res safe">{{ (rec.vulns || []).length }} 类均未发现</span>
         </div>
       </div>
     </div>
@@ -64,64 +64,6 @@
         </div>
       </div>
 
-      <div v-if="rec.other && rec.other.length" class="other">
-        <div class="other-head">
-          <span class="other-title">其它风险提示</span>
-          <span class="other-total">共 {{ rec.other.length }} 项 / {{ otherPoints }} 处</span>
-          <span v-for="c in levelChips" :key="c.key" class="lv" :class="'lv-' + c.key">{{ c.name }} {{ c.n }}</span>
-        </div>
-
-        <div class="other-list">
-          <div v-for="(o, i) in rec.other" :key="'o' + i" class="of">
-            <div class="of-head">
-              <span class="lv" :class="'lv-' + o.level">{{ o.levelName }}</span>
-              <span class="of-cn">{{ o.cn }}</span>
-              <span class="of-check">{{ o.check }}</span>
-              <span v-if="o.count > 1" class="of-count">{{ o.count }} 处</span>
-              <span v-if="o.confidence" class="of-conf">置信度 {{ confName(o.confidence) }}</span>
-            </div>
-
-            <div class="of-sum" @click="toggleOther(i)">
-              <i :class="otherOpen[i] ? 'el-icon-arrow-down' : 'el-icon-arrow-right'"></i>
-              <template v-if="otherCount(o)">{{ otherCount(o) }} 处代码（{{ otherLines(o) }}）</template>
-              <template v-else>无代码定位</template>
-              <template v-if="o.bullets && o.bullets.length">，已知缺陷 {{ o.bullets.length }} 项</template>
-              ，点击展开原文与代码
-            </div>
-            <template v-if="otherOpen[i]">
-            <!-- 新版：逐条还原 Slither 的每一处命中 -->
-            <template v-if="o.entries && o.entries.length">
-              <div v-for="(en, j) in o.entries" :key="'e' + j" class="of-entry">
-                <div v-if="en.head" class="of-desc">{{ en.head }}</div>
-                <div v-for="(it, k) in en.items" :key="'i' + k" class="of-line">
-                  <span class="hit-line">
-                    L{{ it.line }}<template v-if="it.end && it.end !== it.line">-{{ it.end }}</template>
-                  </span>
-                  <code class="hit-code">{{ it.code }}</code>
-                </div>
-              </div>
-            </template>
-
-            <!-- 兼容老记录 -->
-            <template v-else>
-              <span v-if="o.line" class="hit-line">L{{ o.line }}</span>
-              <div v-if="o.code" class="hit-code">{{ o.code }}</div>
-            </template>
-
-            <div v-if="o.bullets && o.bullets.length" class="of-bugs">
-              <span class="of-bugs-label">已知缺陷 {{ o.bullets.length }} 项</span>
-              <span v-for="(b, m) in o.bullets" :key="'b' + m" class="bug">{{ b }}</span>
-            </div>
-            </template>
-
-            <div v-if="o.advice" class="other-advice">建议：{{ o.advice }}</div>
-            <a v-if="o.reference" class="of-ref" :href="o.reference" target="_blank" rel="noopener">
-              Slither 官方说明 ↗
-            </a>
-          </div>
-        </div>
-      </div>
-
       <!-- Slither 终端原始输出 -->
       <div v-if="rec.report" class="raw">
         <div class="raw-head" @click="showRaw = !showRaw">
@@ -145,49 +87,18 @@ export default {
       err: '',
       rec: {},
       showRaw: false,
-      hitsOpen: {},
-      otherOpen: {}
+      hitsOpen: {}
     };
   },
   computed: {
     hitCount() {
       return (this.rec.vulns || []).filter(v => v.vulnerable).length;
-    },
-    /* 其它风险提示里的命中处数（同一 detector 可能多处） */
-    otherPoints() {
-      return (this.rec.other || []).reduce((s, o) => s + (o.count || 1), 0);
-    },
-    levelChips() {
-      const names = { high: '高危', mid: '中危', low: '低危', info: '提示', opt: '优化' };
-      const counts = {};
-      (this.rec.other || []).forEach(o => {
-        counts[o.level] = (counts[o.level] || 0) + 1;
-      });
-      return ['high', 'mid', 'low', 'info', 'opt']
-        .filter(k => counts[k])
-        .map(k => ({ key: k, name: names[k], n: counts[k] }));
     }
   },
   mounted() {
     this.load();
   },
   methods: {
-    toggleOther(i) {
-      this.$set(this.otherOpen, i, !this.otherOpen[i]);
-    },
-    otherLines(o) {
-      const ls = [];
-      const push = n => { if (n && ls.indexOf(n) < 0) ls.push(n); };
-      if (o.entries) o.entries.forEach(en => (en.items || []).forEach(it => push(it.line)));
-      if (o.line) push(o.line);
-      return ls.map(n => 'L' + n).join('、');
-    },
-    otherCount(o) {
-      let n = 0;
-      if (o.entries) o.entries.forEach(en => { n += (en.items || []).length; });
-      if (!n && o.line) n = 1;
-      return n;
-    },
     toggleHits(key) {
       this.$set(this.hitsOpen, key, !this.hitsOpen[key]);
     },
@@ -198,10 +109,6 @@ export default {
       const ns = [];
       (v.hits || []).forEach(h => { if (h.name && ns.indexOf(h.name) < 0) ns.push(h.name); });
       return ns.join('、');
-    },
-    confName(c) {
-      const m = { High: '高', Medium: '中', Low: '低' };
-      return m[c] || c;
     },
     load() {
       const id = this.$route.params.id;
@@ -318,8 +225,6 @@ export default {
 .hits { margin-top: 10px; border-left: 2px solid #ffccc7; padding-left: 8px; }
 .hits-sum { font-size: 12px; color: #8c96a8; cursor: pointer; line-height: 1.8; }
 .hits-sum i { margin-right: 4px; color: #5b6472; }
-.of-sum { font-size: 12px; color: #8c96a8; cursor: pointer; line-height: 1.8; margin: 2px 0 4px; }
-.of-sum i { margin-right: 4px; color: #5b6472; }
 .hit-row { font-size: 12px; line-height: 1.7; margin-bottom: 3px; word-break: break-all; }
 .hit-line {
   display: inline-block;
@@ -352,89 +257,6 @@ export default {
   white-space: pre-wrap;
   word-break: break-word;
 }
-
-.other {
-  margin-top: 20px;
-  background: #fff;
-  border-radius: 6px;
-  padding: 14px 18px;
-  box-shadow: 0 1px 3px rgba(20, 40, 80, 0.05);
-}
-.other-head { display: flex; align-items: center; flex-wrap: wrap; margin-bottom: 9px; }
-.other-title { font-size: 14px; font-weight: 600; color: #25324a; }
-.other-total { font-size: 12px; color: #8c96a8; margin: 0 8px 0 8px; }
-.other-row { padding: 6px 0; border-bottom: 1px dashed #f0f2f6; }
-.other-row:last-child { border-bottom: none; }
-.other-cn { font-size: 12.5px; color: #3a4761; }
-.other-cn em { font-style: normal; color: #8c96a8; font-size: 11.5px; }
-.other-fn {
-  margin-left: 6px;
-  font-size: 11.5px;
-  color: #8c96a8;
-  font-family: Consolas, Monaco, monospace;
-}
-.other-advice { margin-top: 4px; font-size: 11.5px; color: #7a869a; }
-
-/* 其它风险提示：逐条还原 Slither 的每一处命中 */
-.of { padding: 10px 0; border-bottom: 1px dashed #f0f2f6; }
-.of:last-child { border-bottom: none; }
-.of-head { display: flex; align-items: center; flex-wrap: wrap; }
-.of-cn { font-size: 13px; font-weight: 600; color: #25324a; margin-right: 8px; }
-.of-check {
-  font-size: 11px;
-  color: #8c96a8;
-  font-family: Consolas, Monaco, monospace;
-  background: #f5f7fa;
-  border: 1px solid #eef0f4;
-  border-radius: 3px;
-  padding: 1px 6px;
-  margin-right: 8px;
-}
-.of-count {
-  font-size: 11px;
-  color: #d46b08;
-  background: #fff7e6;
-  border-radius: 3px;
-  padding: 1px 6px;
-  margin-right: 8px;
-}
-.of-conf { font-size: 11px; color: #98a2b6; }
-
-.of-entry {
-  margin-top: 8px;
-  padding-left: 10px;
-  border-left: 2px solid #eef0f4;
-}
-.of-desc {
-  font-size: 12px;
-  color: #5c6b8a;
-  line-height: 1.7;
-  word-break: break-word;
-}
-.of-line { margin-top: 4px; display: flex; align-items: flex-start; }
-.of-line .hit-code { flex: 1; min-width: 0; margin-top: 0; }
-
-.of-bugs { margin-top: 7px; display: flex; flex-wrap: wrap; align-items: center; }
-.of-bugs-label { font-size: 11.5px; color: #8c96a8; margin-right: 10px; flex: 0 0 auto; }
-.bug {
-  display: inline-block;
-  margin: 2px 5px 2px 0;
-  padding: 1px 6px;
-  font-size: 11px;
-  color: #5c6b8a;
-  background: #f5f7fa;
-  border: 1px solid #e8ecf3;
-  border-radius: 3px;
-  font-family: Consolas, Monaco, monospace;
-}
-.of-ref {
-  display: inline-block;
-  margin-top: 6px;
-  font-size: 11.5px;
-  color: #1890ff;
-  text-decoration: none;
-}
-.of-ref:hover { text-decoration: underline; }
 
 /* Slither 原始输出 */
 .raw {
