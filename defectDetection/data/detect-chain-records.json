@@ -694,6 +694,20 @@
   "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261221_193651_613_e6eccc37.jpg",
   "defectCategory" : "裂痕、划痕（4 处）"
 }, {
+  "key" : "detected:camera_20261227_143749_808_6694d1f2.jpg",
+  "workpieceNo" : "SN-20261227-002",
+  "reviewed" : false,
+  "reviewedTime" : null,
+  "onChain" : false,
+  "createdAt" : "2026-12-27 14:37:54",
+  "source" : "detected",
+  "imageName" : "annotated_camera_20261227_143749_808_6694d1f2.jpg",
+  "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261227_143749_808_6694d1f2.jpg",
+  "defectCategory" : "裂纹（1 处）",
+  "imageSha256" : "92208b3ce600b0b8657e69436e2136a3722380d86290bce0c83878ee7f7bb348",
+  "hashDuplicate" : true,
+  "hashOwnerWorkpieceNo" : "SN-20261223-003"
+}, {
   "key" : "detected:camera_20261219_194755_362_f818f76c.jpg",
   "workpieceNo" : "SN-20261219-005",
   "reviewed" : false,
@@ -802,6 +816,20 @@
   "imageSha256" : "2cbb49f2707e10c5c1e27a3a11ce0d55cea94f7af5ef49dc325e86a69c6d6ad3",
   "hashDuplicate" : false
 }, {
+  "key" : "detected:camera_20261227_143718_479_7764d861.jpg",
+  "workpieceNo" : "SN-20261227-001",
+  "reviewed" : false,
+  "reviewedTime" : null,
+  "onChain" : false,
+  "createdAt" : "2026-12-27 14:37:20",
+  "source" : "detected",
+  "imageName" : "annotated_camera_20261227_143718_479_7764d861.jpg",
+  "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261227_143718_479_7764d861.jpg",
+  "defectCategory" : "裂纹（1 处）",
+  "imageSha256" : "c8eed55927bad01c7031a7fd1894fd915e0d5182cb1219f46132ea3fac869b90",
+  "hashDuplicate" : true,
+  "hashOwnerWorkpieceNo" : "SN-20261223-002"
+}, {
   "key" : "pending:camera_20261217_151149_024_dc04cad8.jpg",
   "workpieceNo" : "SN-20261217-001",
   "reviewed" : true,
@@ -851,6 +879,19 @@
   "imageName" : "annotated_camera_20261221_193948_777_3bb96623.jpg",
   "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261221_193948_777_3bb96623.jpg",
   "defectCategory" : "划痕（1 处）"
+}, {
+  "key" : "detected:camera_20261227_143808_028_8fd9caf8.jpg",
+  "workpieceNo" : "SN-20261227-003",
+  "reviewed" : false,
+  "reviewedTime" : null,
+  "onChain" : false,
+  "createdAt" : "2026-12-27 14:38:11",
+  "source" : "detected",
+  "imageName" : "annotated_camera_20261227_143808_028_8fd9caf8.jpg",
+  "imageUrl" : "/api/cameraWatch/image?name=annotated_camera_20261227_143808_028_8fd9caf8.jpg",
+  "defectCategory" : "裂纹（1 处）",
+  "imageSha256" : "ebe140180d26c2be1964636653f0142efde34dadd4ab553a591fdfa027193020",
+  "hashDuplicate" : false
 }, {
   "key" : "pending:camera_20261217_151138_107_26e1b269.jpg",
   "workpieceNo" : "SN-20261217-001",
