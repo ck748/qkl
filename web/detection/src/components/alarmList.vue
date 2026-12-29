@@ -438,13 +438,13 @@ export default {
 }
 
 .sc-label {
-  font-size: 12px;
+  font-size: 15px;
   color: var(--color-text-secondary, #475569);
 }
 
 .sc-value {
   margin-top: 6px;
-  font-size: 26px;
+  font-size: 34px;
   font-weight: 800;
   line-height: 1.1;
 }
