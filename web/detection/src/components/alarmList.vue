@@ -9,24 +9,25 @@
       <el-button size="small" icon="el-icon-refresh" @click="handleRefresh">刷新</el-button>
     </header>
 
-    <!-- 统计卡：默认只占一格的“总日志条数”，点右上角刷新后才展开四级告警数 -->
-    <div class="alarm-stat-row" :class="{ 'only-total': !levelVisible }">
+    <!-- 统计卡：五张卡默认就在，但四级告警的数量为空，点右上角刷新后才填入数字 -->
+    <div class="alarm-stat-row">
       <div class="stat-card lv-total" @click="clearLevelFilter">
         <div class="sc-label">总日志条数</div>
         <div class="sc-value font-mono">{{ alarms.length }}</div>
       </div>
-      <template v-if="levelVisible">
-        <div
-          v-for="lv in levelMeta"
-          :key="lv.value"
-          class="stat-card"
-          :class="'lv-' + lv.value"
-          @click="toggleLevelFilter(lv.value)"
-        >
-          <div class="sc-label">{{ lv.label }}</div>
-          <div class="sc-value font-mono">{{ levelCount[lv.value] }}</div>
+      <div
+        v-for="lv in levelMeta"
+        :key="lv.value"
+        class="stat-card"
+        :class="'lv-' + lv.value"
+        @click="toggleLevelFilter(lv.value)"
+      >
+        <div class="sc-label">{{ lv.label }}</div>
+        <div class="sc-value font-mono">
+          <template v-if="levelVisible">{{ levelCount[lv.value] }}</template>
+          <template v-else>&nbsp;</template>
         </div>
-      </template>
+      </div>
     </div>
 
     <!-- 筛选栏 -->
@@ -355,7 +356,7 @@ export default {
     handleRefresh() {
       this.alarms = buildAlarms();
       this.page = 1;
-      // 刷新后才展开紧急/主要/次要/提示四张统计卡
+      // 刷新后才填入四级告警数量与表格级别标签
       this.levelVisible = true;
       this.$message.success('硬件运行日志已刷新');
     },
@@ -407,20 +408,15 @@ export default {
   gap: 12px;
 }
 
-/* 统计卡：白底 + 顶部色条，点击可按该级别筛选（展开后为总条数 + 四级，共 5 张） */
+/* 统计卡：白底 + 顶部色条，点击可按该级别筛选（总条数 + 四级，共 5 张） */
 .alarm-stat-row {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--block-gap, 12px);
 }
 
-/* 默认只显示“总日志条数”一张卡，占满整行 */
-.alarm-stat-row.only-total {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 @media (max-width: 1360px) {
-  .alarm-stat-row:not(.only-total) {
+  .alarm-stat-row {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

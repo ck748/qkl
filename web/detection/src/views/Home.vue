@@ -258,6 +258,15 @@
           <span class="copyright">© 2026 链证溯源 · 质驭精工系统 - 区块链半轴溯源平台</span>
         </div>
       </div>
+
+      <!-- 协同对话悬浮入口（已在对话页时不显示） -->
+      <transition name="fade">
+        <div v-show="!isChatPage" class="chat-fab" title="协同对话" @click="goChat">
+          <i class="el-icon-chat-dot-round fab-icon"></i>
+          <span class="fab-text">协同对话</span>
+          <span class="fab-dot"></span>
+        </div>
+      </transition>
     </div>
   </div>
 </template>
@@ -286,6 +295,9 @@ export default {
     },
     userAvatar() {
       return this.user?.avatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png'
+    },
+    isChatPage() {
+      return this.$route.path === '/chat'
     }
   },
   mounted() {
@@ -299,6 +311,9 @@ export default {
     }
   },
   methods: {
+    goChat() {
+      if (!this.isChatPage) this.$router.push('/chat')
+    },
     toggleCollapse() {
       this.isCollapse = !this.isCollapse
       this.asideWidth = this.isCollapse ? '64px' : '260px'
@@ -805,6 +820,60 @@ export default {
 
 .copyright {
   color: rgba(255, 255, 255, 0.4);
+}
+
+/* 协同对话悬浮按钮：固定在底栏上方，不遮住左侧导航（导航 z-index 1000） */
+.chat-fab {
+  position: fixed;
+  right: 24px;
+  bottom: 88px;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px 0 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  user-select: none;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.36);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.chat-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.46);
+}
+
+.chat-fab .fab-icon {
+  font-size: 18px;
+}
+
+.chat-fab .fab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+  animation: fabBlink 1.8s infinite;
+}
+
+@keyframes fabBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@media (max-width: 900px) {
+  .chat-fab {
+    padding: 0 14px;
+  }
+  .chat-fab .fab-text {
+    display: none;
+  }
 }
 
 /* 动画 */
