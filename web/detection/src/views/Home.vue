@@ -58,7 +58,7 @@
             </el-menu-item>
             <el-menu-item index="/alarm-list" class="submenu-item">
               <i class="el-icon-warning-outline submenu-icon"></i>
-              <span>告警列表</span>
+              <span>硬件运行日志</span>
             </el-menu-item>
             <el-menu-item index="/dashboard" class="submenu-item">
               <i class="el-icon-monitor submenu-icon"></i>
@@ -91,6 +91,10 @@
             <el-menu-item index="/agent-square" class="submenu-item">
               <i class="el-icon-cpu submenu-icon"></i>
               <span>智能体广场</span>
+            </el-menu-item>
+            <el-menu-item index="/chat" class="submenu-item">
+              <i class="el-icon-chat-dot-round submenu-icon"></i>
+              <span>协同对话</span>
             </el-menu-item>
           </el-submenu>
 

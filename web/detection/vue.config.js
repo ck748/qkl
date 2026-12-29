@@ -32,6 +32,11 @@ module.exports={
           }
         }
       },
+      "/ws":{
+        target:"http://localhost:8081", // 协同对话 WebSocket（后端 /ws/chat）
+        changeOrigin:true,
+        ws:true // 必须开，否则浏览器 ws://host:8082/ws/chat 握手会被 dev-server 404
+      },
       "/api":{
         target:"http://localhost:8081", //代理到统一后的 defectDetection 后端
         changeOrigin:true, // 开启代理

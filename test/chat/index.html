@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>局域网实时对话</title>
+<title>实时文字对话</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M14 20h36v22H30l-10 8v-8h-6z' fill='white'/%3E%3C/svg%3E" />
 <style>
   :root {
@@ -38,45 +38,77 @@
     overflow: hidden;
   }
 
-  /* ============ 进入页 ============ */
+  /* ============ 进入页（沿用项目登录页视觉：工业背景 + 网格 + 光晕 + 白卡） ============ */
   .gate {
     position: fixed;
     inset: 0;
+    z-index: 50;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 24px;
-    background:
-      radial-gradient(900px 520px at 12% 8%, #e0e9ff 0%, rgba(224, 233, 255, 0) 60%),
-      radial-gradient(760px 520px at 92% 92%, #d9f2ea 0%, rgba(217, 242, 234, 0) 62%),
-      var(--bg);
-    z-index: 50;
+    overflow: hidden;
+    background: radial-gradient(1200px 720px at 50% 0%, #12213f 0%, #0b1220 55%, #070c18 100%);
   }
   .gate[hidden] { display: none; }
+  .gate-bg {
+    position: absolute; inset: 0;
+    background: url('bg.jpg') center / cover no-repeat;
+  }
+  .gate-veil {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(7, 12, 24, .58) 0%, rgba(7, 12, 24, .76) 58%, rgba(7, 12, 24, .9) 100%);
+  }
+  .gate-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(56, 189, 248, .08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 189, 248, .08) 1px, transparent 1px);
+    background-size: 44px 44px;
+    -webkit-mask-image: radial-gradient(circle at 50% 42%, #000 26%, transparent 78%);
+    mask-image: radial-gradient(circle at 50% 42%, #000 26%, transparent 78%);
+  }
+  .gate-glow { position: absolute; border-radius: 50%; filter: blur(72px); pointer-events: none; }
+  .gate-glow.a { width: 560px; height: 560px; top: -200px; left: -140px; background: #2563eb; opacity: .28; }
+  .gate-glow.b { width: 480px; height: 480px; bottom: -200px; right: -120px; background: #0ea5e9; opacity: .24; }
+  .gate-glow.c { width: 620px; height: 300px; top: 42%; left: 50%; transform: translate(-50%, -50%); background: #4f46e5; opacity: .2; }
+
   .gate-card {
-    width: min(420px, 100%);
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    box-shadow: var(--shadow);
-    padding: 32px 30px 28px;
-    animation: pop .34s cubic-bezier(.2, .9, .3, 1.2);
+    position: relative;
+    width: min(468px, 100%);
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    background: rgba(255, 255, 255, .97);
+    border: 1px solid rgba(148, 163, 184, .24);
+    border-radius: 24px;
+    box-shadow: 0 44px 90px -24px rgba(2, 8, 23, .8), 0 18px 40px -20px rgba(2, 8, 23, .6);
+    padding: 34px 32px 24px;
+    animation: pop .5s cubic-bezier(.16, 1, .3, 1) both;
   }
-  @keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+  @keyframes pop { from { opacity: 0; transform: translateY(22px) scale(.965); } }
   .gate-logo {
-    width: 52px; height: 52px; border-radius: 16px;
-    background: linear-gradient(135deg, var(--accent), #7c3aed);
+    width: 56px; height: 56px; border-radius: 18px;
+    background: linear-gradient(150deg, #2563eb 0%, #4f46e5 55%, #0ea5e9 100%);
     display: flex; align-items: center; justify-content: center;
-    color: #fff; font-size: 24px; margin-bottom: 18px;
-    box-shadow: 0 8px 20px rgba(37, 99, 235, .28);
+    color: #fff; margin-bottom: 18px;
+    box-shadow: 0 12px 26px rgba(37, 99, 235, .34);
   }
-  .gate h1 { margin: 0 0 6px; font-size: 21px; letter-spacing: .3px; }
-  .gate p { margin: 0 0 22px; color: var(--sub); line-height: 1.7; font-size: 13px; }
+  .gate-logo svg { width: 28px; height: 28px; }
+  .gate h1 { margin: 0 0 8px; font-size: 22px; font-weight: 700; letter-spacing: .4px; color: var(--text); }
+  .gate .sub { margin: 0 0 18px; color: var(--sub); line-height: 1.78; font-size: 13px; }
+  .gate-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11.5px; font-weight: 600; padding: 5px 11px; border-radius: 999px;
+    background: #eff6ff; color: #1d4ed8; border: 1px solid #dbeafe;
+  }
+  .badge.gn { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+  .badge.am { background: #fffbeb; color: #b45309; border-color: #fde68a; }
   .field { display: flex; flex-direction: column; gap: 8px; }
   .field label { color: var(--sub); font-size: 12px; font-weight: 600; letter-spacing: .4px; }
   .field input {
-    height: 48px;
-    padding: 0 15px;
+    height: 50px;
+    padding: 0 16px;
     font-size: 15px;
     color: var(--text);
     background: #f8fafc;
@@ -88,33 +120,37 @@
   .field input:focus {
     background: #fff;
     border-color: var(--accent);
-    box-shadow: 0 0 0 4px rgba(37, 99, 235, .12);
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, .13);
   }
   .gate-btn {
     margin-top: 20px;
     width: 100%;
-    height: 48px;
+    height: 50px;
     font-size: 15px;
     font-weight: 600;
+    letter-spacing: .6px;
     color: #fff;
-    background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+    background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 46%, #4f46e5 100%);
     border: 0;
-    border-radius: 12px;
+    border-radius: 13px;
     cursor: pointer;
-    transition: transform .12s, box-shadow .18s, filter .18s;
-    box-shadow: 0 8px 18px rgba(37, 99, 235, .26);
+    transition: transform .12s, box-shadow .2s, filter .2s;
+    box-shadow: 0 12px 26px rgba(37, 99, 235, .3);
   }
-  .gate-btn:hover { filter: brightness(1.05); }
+  .gate-btn:hover { filter: brightness(1.07); box-shadow: 0 16px 32px rgba(37, 99, 235, .36); }
   .gate-btn:active { transform: translateY(1px); }
   .gate-hint {
-    margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border);
-    color: var(--muted); font-size: 12px; line-height: 1.7;
+    margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--border);
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .gate-hint .line {
     display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    color: var(--muted); font-size: 11.5px;
   }
   .gate-hint code {
     font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-    color: var(--sub); background: #f1f5f9; border-radius: 6px; padding: 2px 7px; font-size: 11.5px;
-    word-break: break-all;
+    color: var(--sub); background: #f1f5f9; border-radius: 6px; padding: 2px 8px; font-size: 11.5px;
+    word-break: break-all; text-align: right;
   }
 
   /* ============ 主布局 ============ */
@@ -178,6 +214,10 @@
   .empty-people { padding: 18px 12px; color: var(--muted); font-size: 12.5px; text-align: center; line-height: 1.8; }
 
   .side-foot { border-top: 1px solid var(--border); padding: 12px 14px 14px; }
+  .share-label { display: flex; align-items: center; gap: 6px; margin: 11px 0 5px; font-size: 11px; color: var(--muted); }
+  .share-label:first-child { margin-top: 0; }
+  .share-label i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+  .share-label i.rm { background: #0891b2; }
   .share-row { display: flex; align-items: center; gap: 8px; }
   .share-url {
     flex: 1; min-width: 0;
@@ -366,19 +406,30 @@
 
 <!-- ============ 进入页 ============ -->
 <div class="gate" id="gate">
+  <div class="gate-bg"></div>
+  <div class="gate-veil"></div>
+  <div class="gate-grid"></div>
+  <span class="gate-glow a"></span>
+  <span class="gate-glow b"></span>
+  <span class="gate-glow c"></span>
   <div class="gate-card">
-    <div class="gate-logo">💬</div>
-    <h1>局域网实时文字对话</h1>
-    <p>同一个局域网内的电脑、手机打开本页即可互发消息，文字实时到达，无需联网、无需账号。</p>
+    <div class="gate-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z" />
+      </svg>
+    </div>
+    <h1>链证溯源 · 协作频道</h1>
+    <p class="sub"></p>
+    <div class="gate-badges">
+      <span class="badge">🏭 链证溯源 · 协作频道</span>
+      <span class="badge gn">🟢 局域网直连</span>
+      <span class="badge am">🌐 异地 Tailscale</span>
+    </div>
     <div class="field">
       <label for="nick">你的昵称</label>
-      <input id="nick" maxlength="16" placeholder="例如：小周一线" autocomplete="off" />
+      <input id="nick" maxlength="16" placeholder="" autocomplete="off" />
     </div>
     <button class="gate-btn" id="enterBtn">进入对话</button>
-    <div class="gate-hint">
-      <span>当前服务地址</span>
-      <code id="gateAddr">—</code>
-    </div>
   </div>
 </div>
 
@@ -389,7 +440,7 @@
       <div class="mark">🛰️</div>
       <div>
         <div class="tt">协同对话</div>
-        <div class="st">局域网 · WebSocket</div>
+        <div class="st">局域网 + 异地 · WebSocket</div>
       </div>
     </div>
 
@@ -399,13 +450,19 @@
     </div>
 
     <div class="side-foot">
+      <div class="share-label"><i></i>同一局域网</div>
       <div class="share-row">
         <div class="share-url" id="shareUrl" title="把同一个地址发给同事">—</div>
         <button class="mini-btn" id="copyBtn">复制</button>
       </div>
+      <div class="share-label" id="remoteLabel" hidden><i class="rm"></i>不在同一网络 · Tailscale</div>
+      <div class="share-row" id="remoteRow" hidden>
+        <div class="share-url" id="remoteUrl" title="异地同事装了 Tailscale 后用这个地址">—</div>
+        <button class="mini-btn" id="copyRemote">复制</button>
+      </div>
       <div class="tips">
         <kbd>Enter</kbd> 发送 · <kbd>Shift</kbd>+<kbd>Enter</kbd> 换行<br />
-        同事在浏览器输入左侧同一地址即可加入。
+        异地同事先装 Tailscale 加入同一个网络，再用上面的 <b>100.x</b> 地址打开。
       </div>
     </div>
   </aside>
@@ -424,7 +481,7 @@
       <div class="hello" id="hello">
         <div class="big">🚀</div>
         <h3>对话从这里开始</h3>
-        <p>发送第一条消息，局域网内其他人会立即收到。<br />想让两人单独聊，把地址发给对方就行。</p>
+        <p>发送第一条消息，局域网内其他人会立即收到。<br />异地同事用 Tailscale 地址打开也能进来。</p>
       </div>
     </div>
 
@@ -451,8 +508,13 @@
     nick: document.getElementById('nick'),
     enter: document.getElementById('enterBtn'),
     gateAddr: document.getElementById('gateAddr'),
+    gateRemote: document.getElementById('gateRemote'),
     shareUrl: document.getElementById('shareUrl'),
     copy: document.getElementById('copyBtn'),
+    remoteLabel: document.getElementById('remoteLabel'),
+    remoteRow: document.getElementById('remoteRow'),
+    remoteUrl: document.getElementById('remoteUrl'),
+    copyRemote: document.getElementById('copyRemote'),
     msgs: document.getElementById('msgs'),
     hello: document.getElementById('hello'),
     members: document.getElementById('members'),
@@ -479,9 +541,32 @@
   var unread = 0;
 
   var addr = location.origin;
-  els.gateAddr.textContent = addr;
-  els.shareUrl.textContent = addr;
+  // 进入页那块地址提示可以被删掉，所以写 DOM 前一律先判空，不然整个脚本会中断
+  function setText(el, v) {
+    if (el) el.textContent = v;
+  }
+  setText(els.gateAddr, addr);
+  setText(els.shareUrl, addr);
   if (me.name) els.nick.value = me.name;
+
+  // ---------------- 异地地址：向服务要 /info ----------------
+  function setRemote(list) {
+    if (!list || !list.length) {
+      setText(els.gateRemote, '未检测到 Tailscale 地址');
+      return;
+    }
+    setText(els.gateRemote, list[0]);
+    setText(els.remoteUrl, list.join('  |  '));
+    if (els.remoteLabel) els.remoteLabel.hidden = false;
+    if (els.remoteRow) els.remoteRow.hidden = false;
+  }
+  fetch('/info').then(function (r) {
+    return r.ok ? r.json() : Promise.reject(new Error('bad ' + r.status));
+  }).then(function (d) {
+    setRemote(d.remote);
+  }).catch(function () {
+    setText(els.gateRemote, '旧版服务，重启后可查看');
+  });
 
   // ---------------- 工具 ----------------
   function esc(s) {
@@ -700,14 +785,14 @@
   function bumpUnread() {
     if (document.hidden) {
       unread++;
-      document.title = '(' + unread + ') 局域网实时对话';
+      document.title = '(' + unread + ') 实时文字对话';
     }
   }
 
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) {
       unread = 0;
-      document.title = '局域网实时对话';
+      document.title = '实时文字对话';
     }
   });
 
@@ -770,16 +855,23 @@
     addSystem('已清空本地屏幕');
   });
 
-  els.copy.addEventListener('click', function () {
-    var url = els.shareUrl.textContent;
+  function copyText(btn, url) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function () {
-        els.copy.textContent = '已复制';
-        setTimeout(function () { els.copy.textContent = '复制'; }, 1400);
+        btn.textContent = '已复制';
+        setTimeout(function () { btn.textContent = '复制'; }, 1400);
       });
     } else {
       window.prompt('复制这个地址发给同事：', url);
     }
+  }
+
+  els.copy.addEventListener('click', function () {
+    copyText(els.copy, els.shareUrl.textContent);
+  });
+
+  els.copyRemote.addEventListener('click', function () {
+    copyText(els.copyRemote, els.remoteUrl.textContent.split('  |  ')[0]);
   });
 
   // 双击气泡复制文字
