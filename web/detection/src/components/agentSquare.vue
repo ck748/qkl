@@ -118,121 +118,59 @@
         </div>
       </section>
 
-      <!-- 右栏：协同编排区 -->
+      <!-- 右栏：协同编排区（全部车间检测问题列表） -->
       <section class="col">
         <div class="colhead">
           <span class="t"><i></i>协同编排区</span>
-          <span class="hint">Orchestrator</span>
+          <span class="hint">共 {{ filteredProblems.length }} 条检测记录</span>
         </div>
-        <div class="rscroll">
-          <!-- 协同编排区智能体（扣子端 C1 协同分析助手） -->
-          <div
-            class="card"
-            v-for="a in orchAgents"
-            :key="a.id"
-            :class="{ hot: hotId === a.id, soon: a.soon }"
-            :title="a.name + '｜' + a.duty"
-            @click="openDetail(a.id)"
-          >
-            <div class="crow">
-              <span :class="codeClass(a)">{{ a.id }}</span>
-              <span class="cname">{{ a.name }}</span>
-              <span class="stat" :class="statClass(status[a.id])">{{ statText(status[a.id]) }}</span>
-            </div>
-            <div class="duty">{{ a.duty }}</div>
-            <div class="evrow">
-              <span class="tag">{{ a.owner.split(' / ')[0] }}</span>
-              <span class="tag gate" v-if="a.gate">人工闸门</span>
-              <span class="evc">◈ {{ evidenceList(a)[0] }}</span>
-            </div>
+        <div class="rscroll dl-wrap">
+          <div class="dl-title">全部车间检测问题列表</div>
+
+          <!-- 筛选栏 -->
+          <div class="dl-filter">
+            <span class="fl-label">选择车间：</span>
+            <button
+              class="fl-chip"
+              v-for="w in workshops"
+              :key="w"
+              :class="{ on: filter.workshop === w }"
+              @click="filter.workshop = w"
+            >{{ w }}</button>
+            <span class="fl-label">筛选状态：</span>
+            <select class="fl-select" v-model="filter.status">
+              <option value="全部">全部</option>
+              <option value="合格">合格</option>
+              <option value="缺陷">缺陷</option>
+              <option value="已解决">已解决</option>
+            </select>
+            <span class="fl-label">严重程度：</span>
+            <select class="fl-select" v-model="filter.severity">
+              <option value="全部">全部</option>
+              <option value="严重">严重</option>
+              <option value="中等">中等</option>
+              <option value="轻微">轻微</option>
+              <option value="无">无</option>
+            </select>
           </div>
 
-          <div class="panel">
-            <div class="ptitle">
-              <span class="t">共享上下文 DefectEvent</span>
-              <span class="m">ctx://{{ ctx.event_id }}</span>
+          <!-- 表格 -->
+          <div class="dl-table">
+            <div class="dl-tr dl-thead">
+              <span class="td td-time">时间</span>
+              <span class="td td-code">半轴编码</span>
+              <span class="td td-type">缺陷类型</span>
+              <span class="td td-status">AI质检状态</span>
+              <span class="td td-op">操作</span>
             </div>
-            <div class="evGrid">
-              <div
-                class="evItem"
-                v-for="f in ctxFields"
-                :key="f.k"
-                :class="{ cart: f.k === 'cart_position', pulse: f.k === 'cart_position' && cartPulse }"
-              >
-                <span class="k">{{ f.k }}</span>
-                <span class="v" :class="{ hi: f.hi }">{{ f.v }}</span>
-              </div>
+            <div class="dl-tr" v-for="(row, i) in filteredProblems" :key="i">
+              <span class="td td-time">{{ row.time }}</span>
+              <span class="td td-code cy">{{ row.code }}</span>
+              <span class="td td-type"><span class="dl-badge" :class="row.typeCls">{{ row.type }}</span></span>
+              <span class="td td-status"><span class="dl-status" :class="row.statusCls">{{ row.status }}</span></span>
+              <span class="td td-op"><button class="dl-btn" @click="openReport(row)">🔍 查看详情</button></span>
             </div>
-          </div>
-
-          <div class="panel">
-            <div class="ptitle">
-              <span class="t">工作流画布</span>
-              <span class="m">{{ flowState }}</span>
-            </div>
-            <div class="flow">
-              <template v-for="(a, i) in bizAgents">
-                <div :key="a.id" class="fnode" :class="flowNodeClass(a.id)">
-                  <span class="fdot"></span>
-                  <span class="fcode">{{ a.id }}</span>
-                  <span class="fname">{{ a.name }}</span>
-                  <span class="fst">{{ flowLabel(a.id) }}</span>
-                </div>
-                <div
-                  :key="a.id + '-line'"
-                  v-if="i < bizAgents.length - 1"
-                  class="fline"
-                  :class="{ on: status[a.id] === 'done' }"
-                ></div>
-              </template>
-            </div>
-          </div>
-
-          <div class="panel">
-            <div class="ptitle">
-              <span class="t">协同消息流</span>
-              <span class="m">{{ msgs.length }} msg</span>
-            </div>
-            <div class="msglist" ref="msgList">
-              <div class="kbempty" v-if="!msgs.length">等待协同启动</div>
-              <div class="msg" v-for="(m, i) in msgs" :key="i" :class="m.cls">
-                <div class="mhead">
-                  <span class="mf">{{ m.from }}</span>
-                  <span class="marrow">→</span>
-                  <span class="mt">{{ m.to }}</span>
-                  <span class="nh" :class="{ off: !m.nh }">need_human={{ m.nh }}</span>
-                </div>
-                <div class="mconcl">{{ m.concl }}</div>
-                <div class="mfoot">
-                  <span class="evc" v-for="e in m.ev" :key="e">{{ e }}</span>
-                  <span class="hash">{{ m.hash }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="rfoot">
-          <div class="gateBox">
-            <div class="gateRow">
-              <div class="audit" :class="audit.cls">
-                <span>审计回写</span>
-                <span class="v">{{ audit.text }}</span>
-              </div>
-            </div>
-          </div>
-          <div class="panel kbpanel">
-            <div class="ptitle">
-              <span class="t">知识库回写</span>
-              <span class="m">{{ kb.length }} case</span>
-            </div>
-            <div class="kbList">
-              <div class="kbempty" v-if="!kb.length">暂无案例</div>
-              <div class="kbItem" v-for="(k, i) in kb" :key="i">
-                <div class="kbt"><span class="evc">{{ k.id }}</span>{{ k.title }}</div>
-                <div class="kbs">{{ k.source }}</div>
-              </div>
-            </div>
+            <div class="dl-empty" v-if="!filteredProblems.length">无匹配的检测记录</div>
           </div>
         </div>
       </section>
@@ -283,6 +221,40 @@
             <div class="coze-attached" v-if="coze.attached">已自动附带代码：{{ coze.attached }}</div>
             <div class="coze-reply" v-if="coze.reply">{{ coze.reply }}</div>
             <div class="coze-err" v-if="coze.error">{{ coze.error }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 检测报告弹窗 ============ -->
+    <div class="mask" v-if="report" @click.self="closeReport">
+      <div class="rmodal">
+        <div class="rmodal-head">
+          <span class="rm-ai">协同分析智能体</span>
+          <span class="rm-score">认证分数：<b :class="report.passed ? 'ok' : 'no'">{{ report.score }}</b></span>
+          <span class="rm-badge" :class="report.passed ? 'pass' : 'fail'">{{ report.passed ? '认证通过' : '认证未通过' }}</span>
+          <button class="close" @click="closeReport">✕</button>
+        </div>
+        <div class="rmodal-body">
+          <div class="rm-meta">
+            <div class="rm-meta-item"><span class="mk">认证时间</span><span class="mv">{{ report.time }}</span></div>
+            <div class="rm-meta-item"><span class="mk">AI模型版本</span><span class="mv">{{ report.model }}</span></div>
+            <div class="rm-meta-item"><span class="mk">检测项目数</span><span class="mv">{{ report.itemCount }} 项</span></div>
+            <div class="rm-meta-item"><span class="mk">半轴编码</span><span class="mv cy">{{ report.code }}</span></div>
+          </div>
+          <div class="rm-sec">
+            <div class="rm-sec-title">认证报告摘要</div>
+            <div class="rm-summary" :class="report.passed ? 'ok' : 'no'">{{ report.summary }}</div>
+          </div>
+          <div class="rm-sec">
+            <div class="rm-sec-title warn">问题诊断与建议</div>
+            <div class="rm-diag">{{ report.diagnosis }}</div>
+          </div>
+          <div class="rm-sec">
+            <div class="rm-sec-title">详细检测项</div>
+            <div class="rm-items">
+              <span class="rm-item" v-for="(it, i) in report.items" :key="i" :class="it.cls">{{ it.name }}: {{ it.result }}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -422,6 +394,99 @@ const MSGS = [
 
 const STATTEXT = { idle: '空闲', ready: '就绪', running: '运行中', done: '完成', pause: '已暂停', soon: '即将上线' };
 
+// 协同编排区演示数据：全部车间检测问题列表（含每条记录的 AI 智能认证报告）
+const PASS_ITEMS = [
+  { name: '工序参数检测', result: '通过', cls: 'pass' },
+  { name: '尺寸精度', result: '通过', cls: 'pass' },
+  { name: '表面质量', result: '通过', cls: 'pass' },
+  { name: '硬度检测', result: '通过', cls: 'pass' },
+  { name: '内部结构', result: '通过', cls: 'pass' }
+];
+const PROBLEMS = [
+  {
+    time: '01/15 00:42', code: 'SN-89-67', type: '合格', typeCls: 'pass', status: '合格', statusCls: 'pass',
+    workshop: '一车间', severity: '无',
+    report: {
+      score: 96, passed: true, code: 'SN-89-67', time: '2026/1/15 00:42:10', model: 'v2.5', itemCount: 5,
+      summary: '协同分析智能体结论：各项检测指标均符合出厂标准，未发现内部裂纹、尺寸超差等质量问题，产品合格，允许放行。',
+      diagnosis: '未发现问题。半轴机加工尺寸、热处理硬度与内部探伤均处于合格区间，建议保持当前工艺参数。',
+      items: PASS_ITEMS
+    }
+  },
+  {
+    time: '01/15 04:00', code: 'SN-76-23', type: '合格', typeCls: 'pass', status: '合格', statusCls: 'pass',
+    workshop: '二车间', severity: '无',
+    report: {
+      score: 94, passed: true, code: 'SN-76-23', time: '2026/1/15 04:00:33', model: 'v2.5', itemCount: 5,
+      summary: '协同分析智能体结论：检测各项指标合格，表面质量与尺寸精度满足要求，未发现异常，产品合格。',
+      diagnosis: '未发现问题。建议按周期抽检，持续关注锻造尺寸一致性。',
+      items: PASS_ITEMS
+    }
+  },
+  {
+    time: '01/16 08:33', code: 'SN-45-89', type: '内部缺陷', typeCls: 'red', status: '缺陷', statusCls: 'defect',
+    workshop: '二车间', severity: '严重',
+    report: {
+      score: 45, passed: false, code: 'SN-45-89', time: '2026/1/17 11:30:28', model: 'v2.5', itemCount: 5,
+      summary: '协同分析智能体结论：检测到严重质量问题 - 内部裂纹。超声波探伤发现内部裂纹，深度 2mm，压制工序关键尺寸参数为 0，产品结构性强度不足，不符合出厂标准，存在重大安全隐患，严禁出厂使用，必须进行返工处理或报废处理。',
+      diagnosis: '问题定位：疑似二车间（锻造）的压制工序关键尺寸环节出现了严重工艺问题。检测到压制工序关键尺寸参数为 0，表明工序参数异常。紧急措施：1. 立即停止该批次产品的生产和出货 2. 全面检查设备状态、工艺参数和原材料质量 3. 对同批次所有产品进行全检，隔离问题产品 4. 组织技术团队分析根本原因，制定整改方案 5. 必要时进行设备维护和工艺流程优化 6. 加强操作人员培训和质量管控力度。',
+      items: [
+        { name: '工序参数检测', result: '未通过', cls: 'fail' },
+        { name: '尺寸精度', result: '警告', cls: 'warn' },
+        { name: '表面质量', result: '未通过', cls: 'fail' },
+        { name: '硬度检测', result: '警告', cls: 'warn' },
+        { name: '内部结构', result: '未通过', cls: 'fail' }
+      ]
+    }
+  },
+  {
+    time: '01/16 12:40', code: 'SN-23-45', type: '合格', typeCls: 'pass', status: '合格', statusCls: 'pass',
+    workshop: '三车间', severity: '无',
+    report: {
+      score: 92, passed: true, code: 'SN-23-45', time: '2026/1/16 12:40:05', model: 'v2.5', itemCount: 5,
+      summary: '协同分析智能体结论：锻造尺寸与外观符合标准，检测各项指标合格，产品合格，允许放行。',
+      diagnosis: '未发现问题。锻造尺寸与外观检测均合格。',
+      items: PASS_ITEMS
+    }
+  },
+  {
+    time: '01/17 00:17', code: 'SN-78-34', type: '合格', typeCls: 'pass', status: '合格', statusCls: 'pass',
+    workshop: '一车间', severity: '无',
+    report: {
+      score: 95, passed: true, code: 'SN-78-34', time: '2026/1/17 00:17:52', model: 'v2.5', itemCount: 5,
+      summary: '协同分析智能体结论：机加工尺寸精度合格，检测各项指标合格，产品合格。',
+      diagnosis: '未发现问题。机加工尺寸精度处于合格区间。',
+      items: PASS_ITEMS
+    }
+  },
+  {
+    time: '01/17 04:39', code: 'SN-23-45', type: '尺寸偏差', typeCls: 'purple', status: '已解决', statusCls: 'solved',
+    workshop: '四车间', severity: '中等',
+    report: {
+      score: 78, passed: true, code: 'SN-23-45', time: '2026/1/17 04:39:20', model: 'v2.5', itemCount: 5,
+      summary: '协同分析智能体结论：检测到直径超差 +0.25mm，属尺寸精度偏差。经返修复测后已恢复合格区间，问题已解决。',
+      diagnosis: '问题定位：四车间精车工序刀具磨损导致直径超差 +0.25mm。处置措施：1. 更换刀具并重新对刀 2. 复测尺寸已回到公差带内 3. 建议缩短刀具寿命巡检周期，防止批量超差。',
+      items: [
+        { name: '工序参数检测', result: '通过', cls: 'pass' },
+        { name: '尺寸精度', result: '已修正', cls: 'warn' },
+        { name: '表面质量', result: '通过', cls: 'pass' },
+        { name: '硬度检测', result: '通过', cls: 'pass' },
+        { name: '内部结构', result: '通过', cls: 'pass' }
+      ]
+    }
+  },
+  {
+    time: '01/18 08:19', code: 'SN-90-01', type: '合格', typeCls: 'pass', status: '合格', statusCls: 'pass',
+    workshop: '三车间', severity: '无',
+    report: {
+      score: 97, passed: true, code: 'SN-90-01', time: '2026/1/18 08:19:41', model: 'v2.5', itemCount: 5,
+      summary: '协同分析智能体结论：热处理硬度合格，检测各项指标合格，产品合格，允许放行。',
+      diagnosis: '未发现问题。热处理硬度指标全部合格。',
+      items: PASS_ITEMS
+    }
+  }
+];
+
 export default {
   name: 'AgentSquare',
   data() {
@@ -458,7 +523,15 @@ export default {
         operator: 'A'
       },
       ctxLive: false,
-      chainLive: false
+      chainLive: false,
+      // 协同编排区：全部车间检测问题列表（演示数据，写死）
+      workshops: ['全部车间', '一车间', '二车间', '三车间', '四车间'],
+      filter: { workshop: '全部车间', status: '全部', severity: '全部' },
+      // 缺陷记录置顶，并克隆一份避免污染模块常量
+      problems: [...PROBLEMS]
+        .sort((a, b) => (b.statusCls === 'defect' ? 1 : 0) - (a.statusCls === 'defect' ? 1 : 0))
+        .map(p => ({ ...p, report: { ...p.report } })),
+      report: null
     };
   },
   computed: {
@@ -485,12 +558,21 @@ export default {
     ctxFields() {
       const hi = { event_id: true, private_block: true, cross_chain: true };
       return Object.keys(this.ctx).map(k => ({ k, v: this.ctx[k], hi: !!hi[k] }));
+    },
+    filteredProblems() {
+      const f = this.filter;
+      return this.problems.filter(p =>
+        (f.workshop === '全部车间' || p.workshop === f.workshop) &&
+        (f.status === '全部' || p.status === f.status) &&
+        (f.severity === '全部' || p.severity === f.severity)
+      );
     }
   },
   created() {
     this.resetStatus();
     this.loadAgentConfig();
     this.fetchContext();
+    this.stampDefectTime();
   },
   beforeDestroy() {
     this.clearTimers();
@@ -671,6 +753,27 @@ export default {
     },
     closeDetail() {
       this.detail = null;
+    },
+
+    // ---------- 检测报告弹窗 ----------
+    openReport(row) {
+      if (!row || !row.report) return;
+      this.report = row.report;
+    },
+    closeReport() {
+      this.report = null;
+    },
+    // 缺陷记录的时间取当前系统时间（进入页面即点击时间）
+    stampDefectTime() {
+      const d = new Date();
+      const p = n => String(n).padStart(2, '0');
+      const rowTime = p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+      const fullTime = d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+      const defect = this.problems.find(x => x.statusCls === 'defect');
+      if (defect) {
+        defect.time = rowTime;
+        if (defect.report) defect.report.time = fullTime;
+      }
     },
 
     // ---------- 扣子（Coze）接入 ----------
@@ -1054,7 +1157,7 @@ export default {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 380px minmax(0, 1fr) 460px;
+  grid-template-columns: 360px minmax(0, 1fr) 660px;
   gap: 14px;
   padding: 14px 16px;
 }
@@ -2241,5 +2344,365 @@ pre.json {
   font-size: 13px;
   color: #dc2626;
   line-height: 1.5;
+}
+
+/* ============ 协同编排区：检测问题列表 ============ */
+.dl-wrap {
+  gap: 10px;
+}
+.dl-title {
+  flex: none;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--t1);
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--cy);
+  letter-spacing: 0.5px;
+}
+.dl-filter {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 0;
+}
+.fl-label {
+  font-size: 14px;
+  color: var(--t2);
+  margin-left: 4px;
+  white-space: nowrap;
+}
+.fl-label:first-child {
+  margin-left: 0;
+}
+.fl-chip {
+  font-size: 14px;
+  padding: 6px 14px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: #f8fafc;
+  color: var(--t2);
+  cursor: pointer;
+  transition: 0.16s;
+  font-family: inherit;
+  white-space: nowrap;
+}
+.fl-chip:hover {
+  border-color: #06b6d4;
+  color: #0e7490;
+}
+.fl-chip.on {
+  background: #ecfeff;
+  border-color: #06b6d4;
+  color: #0e7490;
+  font-weight: 600;
+}
+.fl-select {
+  font-size: 14px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--t1);
+  outline: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+.fl-select:focus {
+  border-color: #06b6d4;
+}
+.dl-table {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #ffffff;
+}
+.dl-tr {
+  display: grid;
+  grid-template-columns: 118px 116px 108px 108px 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  color: var(--t1);
+}
+.dl-thead {
+  flex: none;
+}
+.dl-tr:not(.dl-thead) {
+  flex: 1;
+}
+.dl-tr:last-child {
+  border-bottom: none;
+}
+.dl-thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f1f5f9;
+  font-weight: 700;
+  color: var(--t2);
+  border-bottom: 1px solid #cbd5e1;
+}
+.dl-tr:not(.dl-thead):hover {
+  background: #f8fafc;
+}
+.td {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.td-code.cy {
+  font-family: var(--mono);
+  font-size: 15px;
+  color: #0e7490;
+  font-weight: 600;
+}
+.dl-badge {
+  display: inline-block;
+  font-size: 13.5px;
+  padding: 4px 14px;
+  border-radius: 20px;
+  color: #fff;
+  white-space: nowrap;
+}
+.dl-badge.pass {
+  background: #16a34a;
+}
+.dl-badge.red {
+  background: #dc2626;
+}
+.dl-badge.purple {
+  background: #9333ea;
+}
+.dl-status {
+  font-size: 15px;
+  font-weight: 600;
+}
+.dl-status.pass {
+  color: #16a34a;
+}
+.dl-status.defect {
+  color: #dc2626;
+}
+.dl-status.solved {
+  color: #2563eb;
+}
+.dl-btn {
+  font-size: 14px;
+  padding: 7px 16px;
+  border-radius: 7px;
+  border: 1px solid #3b82f6;
+  background: #eff6ff;
+  color: #1d4ed8;
+  cursor: pointer;
+  transition: 0.16s;
+  font-family: inherit;
+  white-space: nowrap;
+}
+.dl-btn:hover {
+  background: #3b82f6;
+  color: #fff;
+}
+.dl-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  font-size: 15px;
+  color: var(--t3);
+}
+
+/* ============ 检测报告弹窗 ============ */
+.rmodal {
+  width: clamp(560px, 46vw, 900px);
+  max-height: 82vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.18);
+  animation: modalIn 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.rmodal-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(135deg, #f5f3ff 0%, #eff6ff 100%);
+}
+.rm-ai {
+  font-size: 16px;
+  font-weight: 700;
+  color: #6d28d9;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rm-ai::before {
+  content: '\2726';
+  color: #7c3aed;
+}
+.rm-score {
+  font-size: 13.5px;
+  color: var(--t2);
+  margin-left: auto;
+}
+.rm-score b {
+  font-family: var(--mono);
+  font-size: 18px;
+  margin-left: 4px;
+}
+.rm-score b.ok {
+  color: #16a34a;
+}
+.rm-score b.no {
+  color: #dc2626;
+}
+.rm-badge {
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.rm-badge.pass {
+  color: #065f46;
+  background: #ecfdf5;
+  border: 1px solid #34d399;
+}
+.rm-badge.fail {
+  color: #991b1b;
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+}
+.rmodal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.rm-meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.rm-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.rm-meta-item .mk {
+  font-size: 11.5px;
+  color: var(--t3);
+}
+.rm-meta-item .mv {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--t1);
+  font-family: var(--mono);
+}
+.rm-meta-item .mv.cy {
+  color: #0e7490;
+}
+.rm-sec-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--t1);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rm-sec-title::before {
+  content: '';
+  width: 3px;
+  height: 13px;
+  border-radius: 2px;
+  background: var(--cy);
+}
+.rm-sec-title.warn::before {
+  background: var(--orange);
+}
+.rm-summary {
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--t2);
+  padding: 10px 12px;
+  border-radius: 8px;
+  border-left: 3px solid var(--line);
+  background: #f8fafc;
+}
+.rm-summary.ok {
+  border-left-color: #34d399;
+  background: #f0fdf4;
+  color: #166534;
+}
+.rm-summary.no {
+  border-left-color: #dc2626;
+  background: #fef2f2;
+  color: #991b1b;
+}
+.rm-diag {
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: #92400e;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #fde68a;
+  background: #fffbeb;
+}
+.rm-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rm-item {
+  font-size: 12.5px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: #f8fafc;
+  color: var(--t2);
+  font-family: var(--mono);
+}
+.rm-item.pass {
+  color: #166534;
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+.rm-item.warn {
+  color: #92400e;
+  border-color: #fcd34d;
+  background: #fffbeb;
+}
+.rm-item.fail {
+  color: #991b1b;
+  border-color: #fca5a5;
+  background: #fef2f2;
+}
+@media (max-width: 900px) {
+  .rmodal { width: min(94vw, 620px); }
+  .rm-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>

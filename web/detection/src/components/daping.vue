@@ -504,7 +504,7 @@ export default {
       pollTick: 0,
       
       // 查询相关
-      queryId: '',
+      queryId: 'SN-89-67',
       selectedBlock: null,
       traceResult: null,
       recentQueries: [],
@@ -521,7 +521,7 @@ export default {
       txDetailCache: {},
       
       // 示例产品ID - 改为SN-数字数字-数字数字格式
-      examples: ['SN-45-23', 'SN-92-72', 'SN-67-34', 'SN-81-56'],
+      examples: ['SN-89-67', 'SN-45-23', 'SN-92-72', 'SN-67-34', 'SN-81-56'],
       
       // 两条链的区块数据
       chain1Blocks: [],
@@ -538,6 +538,8 @@ export default {
     this.fetchOverview();
     this.fetchBlocks();
     this.fetchTxFeed();
+    // 默认展示 SN-89-67 的产品溯源信息
+    this.searchTrace();
   },
   mounted() {
     this.initTime();
