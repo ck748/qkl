@@ -107,8 +107,9 @@ const CHAIN_SLOT = 1.7;     // 相邻区块间距
 const CHAIN_BLOCK = 1.0;    // 区块边长
 
 // 到达这三个区域时各出一个新块：步骤索引 → 区域信息
+// 第 1 个块改为在 AGV 到达 2 号站检测点位时出块（小车默认就在上料区，工作流启动时不再出块）
 const ZONE_META = {
-  0: { name: '到达上料区', color: 0x38bdf8, css: '#38bdf8' },
+  0: { name: '到达检测区', color: 0x38bdf8, css: '#38bdf8' },
   3: { name: '检测完成', color: 0x22c55e, css: '#22c55e' },
   4: { name: '分拣已完成', color: 0xf59e0b, css: '#f59e0b' }
 };
@@ -383,7 +384,15 @@ export default {
             x: 0,
             z: 1.5,
             duration: 2.5,
-            ease: 'power1.inOut'
+            ease: 'power1.inOut',
+            // 手动流程同样在小车到达 2 号站点位的瞬间出第 1 个块
+            onComplete: () => {
+              if (!this._minted) this._minted = {};
+              if (!this._minted[0]) {
+                this._minted[0] = true;
+                this.mintBlock(0);
+              }
+            }
           });
         } else if (i === 3) {
           // "检测完成"：移动到分岔口前(X: 1.2)
@@ -1296,13 +1305,13 @@ export default {
       console.log('[Chain] 到达「' + zone.name + '」→ 出块');
     },
 
-    /** 检查三个区域是否已到达：到达上料区 / 检测完成 / 分拣已完成 */
+    /** 检查三个区域是否已到达：到达检测区 / 检测完成 / 分拣已完成 */
     checkZones() {
       if (!this._chain) return;
       if (!this._minted) this._minted = {};
       const s = this.steps;
-      // 到达上料区：步骤离开 pending（进行中或已完成）即视为到达
-      if (s[0] && s[0].state !== 'pending' && !this._minted[0]) {
+      // 到达检测区（2号站）：小车到站（步骤「到达检测区」完成）才出块，工作流刚启动时不再立即出块
+      if (s[1] && s[1].state === 'done' && !this._minted[0]) {
         this._minted[0] = true;
         this.mintBlock(0);
       }
